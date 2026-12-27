@@ -54,7 +54,7 @@ public final class ClientRenderEvents {
     @SubscribeEvent
     public static void onAfterSky(RenderLevelStageEvent.AfterSky event) {
         SkyConfig config = ClientSkyState.get();
-        if (!config.enabled || config.texts.isEmpty()) return;
+        if (!config.enabled || (config.texts.isEmpty() && (config.imageBase64 == null || config.imageBase64.isBlank()))) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) return;
 
@@ -102,6 +102,7 @@ public final class ClientRenderEvents {
             font.drawInBatch(skyText.text, 0.0F, 0.0F, animatedColor, true, pose, buffers,
                     Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
         }
+        SkyImageRenderer.render(config, event.getModelViewMatrix(), cameraOrientation, buffers);
         buffers.endBatch();
     }
 
