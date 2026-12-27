@@ -1,7 +1,7 @@
 package ru.skycanvas.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Click;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -128,7 +128,7 @@ public final class SkyCanvasScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         double mouseX = click.x();
         double mouseY = click.y();
         if (click.button() == 0 && inside(mouseX, mouseY, hueX, hueY - 3, HUE_WIDTH, 20)) {
@@ -147,7 +147,7 @@ public final class SkyCanvasScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+    public boolean mouseDragged(MouseButtonEvent click, double offsetX, double offsetY) {
         if (activeSlider != 0) {
             dragMouseX += offsetX;
             if (activeSlider == 1) updateHue(dragMouseX);
@@ -158,7 +158,7 @@ public final class SkyCanvasScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(MouseButtonEvent click) {
         if (activeSlider != 0) {
             activeSlider = 0;
             return true;
