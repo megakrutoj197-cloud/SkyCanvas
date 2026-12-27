@@ -45,10 +45,10 @@ public final class SkyImageRenderer {
         float height = 4.0F * config.imageScale;
         float width = height * aspectRatio;
         VertexConsumer consumer = buffers.getBuffer(RenderTypes.text(IMAGE_TEXTURE));
-        consumer.vertex(pose, -width / 2, -height / 2, 0).color(255, 255, 255, 255).texture(0, 1).overlay(0).light(FULL_BRIGHT).normal(0, 0, 1);
-        consumer.vertex(pose, -width / 2, height / 2, 0).color(255, 255, 255, 255).texture(0, 0).overlay(0).light(FULL_BRIGHT).normal(0, 0, 1);
-        consumer.vertex(pose, width / 2, height / 2, 0).color(255, 255, 255, 255).texture(1, 0).overlay(0).light(FULL_BRIGHT).normal(0, 0, 1);
-        consumer.vertex(pose, width / 2, -height / 2, 0).color(255, 255, 255, 255).texture(1, 1).overlay(0).light(FULL_BRIGHT).normal(0, 0, 1);
+        consumer.addVertex(pose, -width / 2, -height / 2, 0).setColor(0xFFFFFFFF).setUv(0, 1).setOverlay(0).setLight(FULL_BRIGHT).setNormal(0, 0, 1);
+        consumer.addVertex(pose, -width / 2, height / 2, 0).setColor(0xFFFFFFFF).setUv(0, 0).setOverlay(0).setLight(FULL_BRIGHT).setNormal(0, 0, 1);
+        consumer.addVertex(pose, width / 2, height / 2, 0).setColor(0xFFFFFFFF).setUv(1, 0).setOverlay(0).setLight(FULL_BRIGHT).setNormal(0, 0, 1);
+        consumer.addVertex(pose, width / 2, -height / 2, 0).setColor(0xFFFFFFFF).setUv(1, 1).setOverlay(0).setLight(FULL_BRIGHT).setNormal(0, 0, 1);
     }
 
     private static boolean ensureTexture(String encoded, Minecraft minecraft) {
