@@ -192,6 +192,10 @@ public final class SkyCanvasScreen extends Screen {
             greenBox.setY(panelTop + 253);
             blueBox.setY(panelTop + 253);
         }
+        int geometryY = photo ? panelTop + 186 : panelTop + 158;
+        yawBox.setY(geometryY);
+        pitchBox.setY(geometryY);
+        scaleBox.setY(geometryY);
         hueY = panelTop + (sky ? 86 : 225);
         brightnessY = panelTop + 126;
         starsY = panelTop + 166;
@@ -535,9 +539,8 @@ public final class SkyCanvasScreen extends Screen {
             drawColorPreview(graphics, panelLeft + 230, panelTop + 210);
         } else if (tab == 1) {
             SkyText selected = selectedText();
-            graphics.drawString(font, "ТЕКСТ НА НЕБЕ", panelLeft + 18, panelTop + 72, 0xFFE2E8F0, false);
-            graphics.drawString(font, "Одна надпись повторяется 20 раз по всему небосводу", panelLeft + 18, panelTop + 82, 0xFF94A3B8, false);
-            graphics.drawString(font, "ТЕКСТ", panelLeft + 18, panelTop + 79, 0xFFCBD5E1, false);
+            graphics.drawString(font, "ТЕКСТ", panelLeft + 18, panelTop + 72, 0xFFCBD5E1, false);
+            graphics.drawString(font, "20 небольших повторов по всему небосводу", panelLeft + 80, panelTop + 72, 0xFF94A3B8, false);
 
             if (selected == null) {
                 graphics.drawCenteredString(font, "Пока нет надписей — нажми «+ Добавить»", panelLeft + panelWidth / 2, panelTop + 126, 0xFFE2E8F0);
@@ -554,16 +557,15 @@ public final class SkyCanvasScreen extends Screen {
             drawMarker(graphics, hue, hueY);
             drawRgbLabels(graphics, panelTop + 243);
             drawColorPreview(graphics, panelLeft + 230, panelTop + 251);
-            graphics.drawString(font, textStatus, panelLeft + 18, panelTop + 270, 0xFF93C5FD, false);
         } else {
             graphics.drawString(font, "ИЗОБРАЖЕНИЕ В НЕБЕ", panelLeft + 18, panelTop + 78, 0xFFE2E8F0, false);
             graphics.drawString(font, imageStatus, panelLeft + 18, panelTop + 92, 0xFF93C5FD, false);
             graphics.drawString(font, "ПОЛОЖЕНИЕ И РАЗМЕР", panelLeft + 18, panelTop + 159, 0xFFCBD5E1, false);
-            graphics.drawString(font, "Yaw", panelLeft + 18, panelTop + 146, 0xFF94A3B8, false);
-            graphics.drawString(font, "Высота", panelLeft + 108, panelTop + 146, 0xFF94A3B8, false);
-            graphics.drawString(font, "Размер", panelLeft + 198, panelTop + 146, 0xFF94A3B8, false);
-            graphics.drawString(font, "Фото автоматически уменьшается перед отправкой игрокам.", panelLeft + 18, panelTop + 204, 0xFF94A3B8, false);
-            graphics.drawString(font, "Форматы: PNG, JPG, JPEG  •  исходник до 20 МБ", panelLeft + 18, panelTop + 218, 0xFF94A3B8, false);
+            graphics.drawString(font, "Yaw", panelLeft + 18, panelTop + 174, 0xFF94A3B8, false);
+            graphics.drawString(font, "Высота", panelLeft + 108, panelTop + 174, 0xFF94A3B8, false);
+            graphics.drawString(font, "Размер", panelLeft + 198, panelTop + 174, 0xFF94A3B8, false);
+            graphics.drawString(font, "Фото автоматически уменьшается перед отправкой игрокам.", panelLeft + 18, panelTop + 216, 0xFF94A3B8, false);
+            graphics.drawString(font, "Форматы: PNG, JPG, JPEG  •  исходник до 20 МБ", panelLeft + 18, panelTop + 230, 0xFF94A3B8, false);
         }
 
         graphics.fill(panelLeft + 18, panelTop + panelHeight - 5, panelLeft + panelWidth - 18, panelTop + panelHeight - 4, 0xFF334155);
@@ -612,8 +614,8 @@ public final class SkyCanvasScreen extends Screen {
     }
 
     private void drawColorPreview(GuiGraphics graphics, int x, int y) {
-        graphics.fill(x, y, x + 42, y + 25, 0xFF000000);
-        graphics.fill(x + 2, y + 2, x + 40, y + 23, selectedColor);
+        graphics.fill(x, y, x + 42, y + 18, 0xFF000000);
+        graphics.fill(x + 2, y + 2, x + 40, y + 16, selectedColor);
     }
 
     @Override
