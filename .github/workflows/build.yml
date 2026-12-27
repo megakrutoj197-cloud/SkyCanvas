@@ -137,6 +137,14 @@ jobs:
           sed -i 's/, bus = EventBusSubscriber.Bus.MOD//' skycanvas_project/src/main/java/ru/skycanvas/client/ClientNetworkEvents.java
           sed -i 's/\.requires(source -> source.hasPermission(2))/\.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))/' skycanvas_project/src/main/java/ru/skycanvas/server/SkyCommands.java
 
+      - name: Apply SkyCanvas in-game settings UI
+        shell: bash
+        run: |
+          cp -R overlay/src/main/java/. skycanvas_project/src/main/java/
+          cp -R overlay/src/main/resources/. skycanvas_project/src/main/resources/
+          test -f skycanvas_project/src/main/java/ru/skycanvas/client/SkyCanvasScreen.java
+          test -f skycanvas_project/src/main/java/ru/skycanvas/network/SkyConfigUpdatePayload.java
+
       - name: Upload source snapshot for UI update
         uses: actions/upload-artifact@v4
         with:
