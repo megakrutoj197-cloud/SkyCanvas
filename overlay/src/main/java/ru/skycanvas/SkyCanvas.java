@@ -17,7 +17,7 @@ public final class SkyCanvas {
         modEventBus.addListener(NetworkHandler::registerPayloads);
         NeoForge.EVENT_BUS.register(ServerEvents.class);
 
-        if (FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+        if (FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT) {
             modEventBus.addListener(ClientModEvents::registerKeyMappings);
             NeoForge.EVENT_BUS.register(ClientKeyEvents.class);
         }
