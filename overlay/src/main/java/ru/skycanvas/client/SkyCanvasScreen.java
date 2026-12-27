@@ -58,13 +58,16 @@ public final class SkyCanvasScreen extends Screen {
     public SkyCanvasScreen() {
         super(Component.literal("SkyCanvas"));
         working = SkyConfigManager.fromJson(SkyConfigManager.toJson(ClientSkyState.get()));
-        if (!working.texts.isEmpty()) selectedIndex = 0;
+        if (working.texts.isEmpty()) {
+            working.texts.add(new SkyText("draft", "", 0.0F, -35.0F, 0.85F, 0xFFE8F2FF));
+        }
+        selectedIndex = 0;
     }
 
     @Override
     protected void init() {
         panelWidth = Math.min(460, width - 12);
-        panelHeight = Math.min(296, height - 12);
+        panelHeight = Math.min(260, height - 8);
         panelLeft = (width - panelWidth) / 2;
         panelTop = (height - panelHeight) / 2;
         hueX = panelLeft + 18;
@@ -79,34 +82,38 @@ public final class SkyCanvasScreen extends Screen {
         imageTabButton = addRenderableWidget(Button.builder(Component.literal("Фото"), b -> switchTab(2))
                 .bounds(panelLeft + 188, panelTop + 30, 78, 20).build());
 
-        textBox = addRenderableWidget(new EditBox(font, panelLeft + 18, panelTop + 91, panelWidth - 36, 20, Component.literal("Введите текст")));
+        textBox = addRenderableWidget(new EditBox(font, panelLeft + 18, panelTop + 84, panelWidth - 36, 18, Component.literal("Введите текст")));
         textBox.setMaxLength(128);
+        textBox.setResponder(value -> {
+            SkyText selected = selectedText();
+            if (selected != null) selected.text = value;
+        });
 
         previousButton = addRenderableWidget(Button.builder(Component.literal("◀"), b -> moveSelection(-1))
-                .bounds(panelLeft + 18, panelTop + 119, 52, 19).build());
+                .bounds(panelLeft + 18, panelTop + 109, 42, 18).build());
         nextButton = addRenderableWidget(Button.builder(Component.literal("▶"), b -> moveSelection(1))
-                .bounds(panelLeft + 78, panelTop + 119, 52, 19).build());
+                .bounds(panelLeft + 66, panelTop + 109, 42, 18).build());
 
-        yawBox = addRenderableWidget(numberBox(panelLeft + 18, panelTop + 158, 72, "0"));
-        pitchBox = addRenderableWidget(numberBox(panelLeft + 108, panelTop + 158, 72, "-35"));
-        scaleBox = addRenderableWidget(numberBox(panelLeft + 198, panelTop + 158, 72, "0.55"));
+        yawBox = addRenderableWidget(numberBox(panelLeft + 18, panelTop + 152, 72, "0"));
+        pitchBox = addRenderableWidget(numberBox(panelLeft + 108, panelTop + 152, 72, "-35"));
+        scaleBox = addRenderableWidget(numberBox(panelLeft + 198, panelTop + 152, 72, "0.85"));
 
         animationButton = addRenderableWidget(Button.builder(Component.literal("Анимация: Нет"), b -> cycleAnimation())
-                .bounds(panelLeft + 18, panelTop + 187, 164, 20).build());
+                .bounds(panelLeft + 18, panelTop + 179, 164, 18).build());
 
         importImageButton = addRenderableWidget(Button.builder(Component.literal("Выбрать изображение…"), b -> importImage())
-                .bounds(panelLeft + 18, panelTop + 119, 190, 22).build());
+                .bounds(panelLeft + 18, panelTop + 102, 190, 22).build());
         removeImageButton = addRenderableWidget(Button.builder(Component.literal("Убрать фото"), b -> removeImage())
-                .bounds(panelLeft + 220, panelTop + 119, 130, 22).build());
+                .bounds(panelLeft + 220, panelTop + 102, 130, 22).build());
 
-        redBox = addRenderableWidget(rgbBox(panelLeft + 18, panelTop + 253));
-        greenBox = addRenderableWidget(rgbBox(panelLeft + 82, panelTop + 253));
-        blueBox = addRenderableWidget(rgbBox(panelLeft + 146, panelTop + 253));
+        redBox = addRenderableWidget(rgbBox(panelLeft + 18, panelTop + 201));
+        greenBox = addRenderableWidget(rgbBox(panelLeft + 82, panelTop + 201));
+        blueBox = addRenderableWidget(rgbBox(panelLeft + 146, panelTop + 201));
         redBox.setResponder(v -> onRgbChanged());
         greenBox.setResponder(v -> onRgbChanged());
         blueBox.setResponder(v -> onRgbChanged());
 
-        int footerY = panelTop + 274;
+        int footerY = panelTop + panelHeight - 26;
         enabledButton = addRenderableWidget(Button.builder(enabledLabel(), b -> {
             working.enabled = !working.enabled;
             b.setMessage(enabledLabel());
@@ -162,43 +169,51 @@ public final class SkyCanvasScreen extends Screen {
         textTabButton.setMessage(Component.literal(text ? "• Текст" : "Текст"));
         imageTabButton.setMessage(Component.literal(photo ? "• Фото" : "Фото"));
 
+        int footerY = panelTop + panelHeight - 26;
+        enabledButton.setY(footerY);
+        addButton.setY(footerY);
+        deleteButton.setY(footerY);
+        saveButton.setY(footerY);
+        closeButton.setY(footerY);
+
         textBox.visible = text;
+        textBox.setY(panelTop + 84);
         previousButton.visible = text;
+        previousButton.setY(panelTop + 109);
         nextButton.visible = text;
+        nextButton.setY(panelTop + 109);
         animationButton.visible = text;
+        animationButton.setY(panelTop + 179);
 
         yawBox.visible = text || photo;
         pitchBox.visible = text || photo;
         scaleBox.visible = text || photo;
+        int geometryY = panelTop + (photo ? 168 : 152);
+        yawBox.setY(geometryY);
+        pitchBox.setY(geometryY);
+        scaleBox.setY(geometryY);
 
         importImageButton.visible = photo;
+        importImageButton.setY(panelTop + 102);
         removeImageButton.visible = photo;
+        removeImageButton.setY(panelTop + 102);
         removeImageButton.active = working.imageBase64 != null && !working.imageBase64.isBlank();
 
         enabledButton.visible = sky;
         addButton.visible = text;
         deleteButton.visible = text;
-        deleteButton.active = selectedText() != null;
+        deleteButton.active = working.texts.size() > 1 || selectedText() != null;
 
-        redBox.visible = sky || text;
-        greenBox.visible = sky || text;
-        blueBox.visible = sky || text;
-        if (sky) {
-            redBox.setY(panelTop + 211);
-            greenBox.setY(panelTop + 211);
-            blueBox.setY(panelTop + 211);
-        } else {
-            redBox.setY(panelTop + 253);
-            greenBox.setY(panelTop + 253);
-            blueBox.setY(panelTop + 253);
-        }
-        int geometryY = photo ? panelTop + 186 : panelTop + 158;
-        yawBox.setY(geometryY);
-        pitchBox.setY(geometryY);
-        scaleBox.setY(geometryY);
-        hueY = panelTop + (sky ? 86 : 225);
-        brightnessY = panelTop + 126;
-        starsY = panelTop + 166;
+        redBox.visible = sky;
+        greenBox.visible = sky;
+        blueBox.visible = sky;
+        redBox.setY(panelTop + 201);
+        greenBox.setY(panelTop + 201);
+        blueBox.setY(panelTop + 201);
+
+        hueY = panelTop + (sky ? 86 : 215);
+        brightnessY = panelTop + 124;
+        starsY = panelTop + 162;
     }
 
     private SkyText selectedText() {
@@ -217,7 +232,7 @@ public final class SkyCanvasScreen extends Screen {
             previousButton.active = false;
             nextButton.active = false;
             deleteButton.active = false;
-            textStatus = "Нажми «+ Добавить», чтобы создать текстовое созвездие.";
+            textStatus = "Введи надпись в поле выше — слой уже создан.";
             return;
         }
 
@@ -229,7 +244,7 @@ public final class SkyCanvasScreen extends Screen {
         previousButton.active = working.texts.size() > 1;
         nextButton.active = working.texts.size() > 1;
         deleteButton.active = true;
-        textStatus = "Будет видно до 20 небольших копий текста по всему небу.";
+        textStatus = "Надпись появится в небе после сохранения.";
     }
 
     private void captureTextFields() {
@@ -262,21 +277,23 @@ public final class SkyCanvasScreen extends Screen {
             return;
         }
         String id = "text_" + Long.toUnsignedString(System.nanoTime(), 36);
-        SkyText created = new SkyText(id, "ТВОЙ ТЕКСТ", 0.0F, -35.0F, 0.55F, 0xFFE8F2FF);
+        SkyText created = new SkyText(id, "", 0.0F, -35.0F, 0.85F, 0xFFE8F2FF);
         working.texts.add(created);
         selectedIndex = working.texts.size() - 1;
         loadTextFields();
         loadColorFields();
         textBox.setFocused(true);
         textBox.setCursorPosition(0);
-        textStatus = "Текст создан. Измени его, выбери цвет и нажми «Сохранить».";
+        textStatus = "Новая надпись создана. Введи текст в поле выше.";
     }
 
     private void deleteText() {
         if (selectedText() == null) return;
         working.texts.remove(selectedIndex);
-        if (working.texts.isEmpty()) selectedIndex = -1;
-        else selectedIndex = Math.min(selectedIndex, working.texts.size() - 1);
+        if (working.texts.isEmpty()) {
+            working.texts.add(new SkyText("draft", "", 0.0F, -35.0F, 0.85F, 0xFFE8F2FF));
+            selectedIndex = 0;
+        } else selectedIndex = Math.min(selectedIndex, working.texts.size() - 1);
         loadTextFields();
         loadColorFields();
     }
@@ -516,9 +533,15 @@ public final class SkyCanvasScreen extends Screen {
     }
 
     private void save() {
-        if (tab == 1) captureTextFields();
+        captureTextFields();
         if (tab == 2) captureImageFields();
         if (tab != 2) onRgbChanged();
+        if (tab == 1 && working.texts.stream().noneMatch(t -> t.text != null && !t.text.isBlank())) {
+            textStatus = "Сначала введи надпись в поле выше.";
+            textBox.setFocused(true);
+            notifyPlayer("Сначала введи текст надписи.");
+            return;
+        }
         working.sanitize();
         if (Minecraft.getInstance().getConnection() == null) {
             notifyPlayer("Подключись к серверу, чтобы применить настройки.");
@@ -530,63 +553,105 @@ public final class SkyCanvasScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, width, height, 0xA6000000);
-        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xF0121928);
-        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 2, 0xFF60A5FA);
-        graphics.fill(panelLeft + 12, panelTop + 55, panelLeft + panelWidth - 12, panelTop + panelHeight - 28, 0x55212D40);
-        graphics.drawCenteredString(font, "SKYCANVAS  •  РЕДАКТОР НЕБА", width / 2, panelTop + 10, 0xFFF8FAFC);
-        graphics.drawString(font, "Изменения применяются ко всем игрокам после сохранения", panelLeft + 18, panelTop + 57, 0xFF9CA3AF, false);
+        graphics.fill(0, 0, width, height, 0xB0000000);
+        graphics.fill(panelLeft - 2, panelTop - 2, panelLeft + panelWidth + 2, panelTop + panelHeight + 2, 0xD9000000);
+        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xF011192A);
+        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 3, 0xFF58B5FF);
+        graphics.fill(panelLeft + 12, panelTop + 58, panelLeft + panelWidth - 12, panelTop + panelHeight - 34, 0x402B3A52);
+        graphics.drawCenteredString(font, "SKYCANVAS  /  РЕДАКТОР НЕБА", width / 2, panelTop + 11, 0xFFF8FAFC);
+        graphics.drawString(font, "Настройки применятся всем игрокам после сохранения", panelLeft + 18, panelTop + 59, 0xFF9AAAC0, false);
 
         if (tab == 0) {
-            graphics.drawString(font, "ЦВЕТ НЕБА", panelLeft + 18, panelTop + 72, 0xFFE2E8F0, false);
+            graphics.drawString(font, "ЦВЕТ НЕБА", panelLeft + 18, panelTop + 73, 0xFFE8F1FC, false);
             drawHueBar(graphics);
             drawMarker(graphics, hue, hueY);
-
-            graphics.drawString(font, "ЯРКОСТЬ", panelLeft + 18, panelTop + 112, 0xFFE2E8F0, false);
+            graphics.drawString(font, "ЯРКОСТЬ", panelLeft + 18, panelTop + 111, 0xFFE8F1FC, false);
             drawBrightnessBar(graphics);
             drawMarker(graphics, (brightness - 0.12F) / 0.88F, brightnessY);
-
-            graphics.drawString(font, "ЗВЁЗДЫ", panelLeft + 18, panelTop + 152, 0xFFE2E8F0, false);
+            graphics.drawString(font, "ЗВЁЗДЫ", panelLeft + 18, panelTop + 149, 0xFFE8F1FC, false);
             drawStarsBar(graphics);
             drawMarker(graphics, working.stars, starsY);
-
-            graphics.drawString(font, "RGB  •  каждый канал от 0 до 255", panelLeft + 18, panelTop + 194, 0xFFCBD5E1, false);
-            drawRgbLabels(graphics, panelTop + 202);
-            drawColorPreview(graphics, panelLeft + 230, panelTop + 210);
+            graphics.drawString(font, "RGB  /  значения от 0 до 255", panelLeft + 18, panelTop + 188, 0xFFB9C7D9, false);
+            drawRgbLabels(graphics, panelTop + 192);
+            drawColorPreview(graphics, panelLeft + 230, panelTop + 201);
         } else if (tab == 1) {
             SkyText selected = selectedText();
-            graphics.drawString(font, "ТЕКСТ", panelLeft + 18, panelTop + 72, 0xFFCBD5E1, false);
-            graphics.drawString(font, "20 небольших повторов по всему небосводу", panelLeft + 80, panelTop + 72, 0xFF94A3B8, false);
-
-            if (selected == null) {
-                graphics.drawCenteredString(font, "Пока нет надписей — нажми «+ Добавить»", panelLeft + panelWidth / 2, panelTop + 126, 0xFFE2E8F0);
-            } else {
-                graphics.drawCenteredString(font, "НАДПИСЬ " + (selectedIndex + 1) + " / " + working.texts.size(), panelLeft + panelWidth / 2, panelTop + 123, 0xFFE2E8F0);
-            }
-            graphics.drawString(font, textStatus, panelLeft + 18, panelTop + 135, 0xFF93C5FD, false);
-
-            graphics.drawString(font, "Смещение", panelLeft + 18, panelTop + 146, 0xFF94A3B8, false);
-            graphics.drawString(font, "Высота", panelLeft + 108, panelTop + 146, 0xFF94A3B8, false);
-            graphics.drawString(font, "Размер", panelLeft + 198, panelTop + 146, 0xFF94A3B8, false);
-            graphics.drawString(font, "АНИМАЦИЯ", panelLeft + 18, panelTop + 178, 0xFFCBD5E1, false);
-            graphics.drawString(font, "ЦВЕТ ТЕКСТА", panelLeft + 18, panelTop + 211, 0xFFCBD5E1, false);
+            graphics.drawString(font, "ТЕКСТ НАДПИСИ", panelLeft + 18, panelTop + 73, 0xFFE8F1FC, false);
+            graphics.drawCenteredString(font, "СЛОЙ " + (selectedIndex + 1) + " / " + working.texts.size(),
+                    panelLeft + panelWidth - 80, panelTop + 112, 0xFFB9C7D9);
+            graphics.drawString(font, textStatus, panelLeft + 18, panelTop + 133, 0xFF83C5FF, false);
+            graphics.drawString(font, "СМЕЩЕНИЕ", panelLeft + 18, panelTop + 140, 0xFF9AAAC0, false);
+            graphics.drawString(font, "ВЫСОТА", panelLeft + 108, panelTop + 140, 0xFF9AAAC0, false);
+            graphics.drawString(font, "РАЗМЕР", panelLeft + 198, panelTop + 140, 0xFF9AAAC0, false);
+            graphics.drawString(font, "АНИМАЦИЯ", panelLeft + 18, panelTop + 169, 0xFFB9C7D9, false);
+            graphics.drawString(font, "ЦВЕТ ТЕКСТА", panelLeft + 18, panelTop + 203, 0xFFB9C7D9, false);
             drawHueBar(graphics);
             drawMarker(graphics, hue, hueY);
-            drawRgbLabels(graphics, panelTop + 243);
-            drawColorPreview(graphics, panelLeft + 230, panelTop + 251);
         } else {
-            graphics.drawString(font, "ИЗОБРАЖЕНИЕ В НЕБЕ", panelLeft + 18, panelTop + 78, 0xFFE2E8F0, false);
-            graphics.drawString(font, fitText(imageStatus, panelWidth - 36), panelLeft + 18, panelTop + 92, 0xFF93C5FD, false);
-            graphics.drawString(font, "ПОЛОЖЕНИЕ И РАЗМЕР", panelLeft + 18, panelTop + 159, 0xFFCBD5E1, false);
-            graphics.drawString(font, "Yaw", panelLeft + 18, panelTop + 174, 0xFF94A3B8, false);
-            graphics.drawString(font, "Высота", panelLeft + 108, panelTop + 174, 0xFF94A3B8, false);
-            graphics.drawString(font, "Размер", panelLeft + 198, panelTop + 174, 0xFF94A3B8, false);
-            graphics.drawString(font, "Фото автоматически уменьшается перед отправкой игрокам.", panelLeft + 18, panelTop + 216, 0xFF94A3B8, false);
-            graphics.drawString(font, "Форматы: PNG, JPG, JPEG  •  исходник до 20 МБ", panelLeft + 18, panelTop + 230, 0xFF94A3B8, false);
+            graphics.drawString(font, "ИЗОБРАЖЕНИЕ В НЕБЕ", panelLeft + 18, panelTop + 75, 0xFFE8F1FC, false);
+            graphics.drawString(font, fitText(imageStatus, panelWidth - 36), panelLeft + 18, panelTop + 91, 0xFF83C5FF, false);
+            graphics.fill(panelLeft + 18, panelTop + 132, panelLeft + panelWidth - 18, panelTop + 151, 0xFF1B2A40);
+            if (working.imageBase64 != null && !working.imageBase64.isBlank()) {
+                graphics.drawCenteredString(font, "ФОТО ЗАГРУЖЕНО  ✓", panelLeft + panelWidth / 2, panelTop + 138, 0xFF86E3B1);
+            } else {
+                graphics.drawCenteredString(font, "Здесь появится выбранное изображение", panelLeft + panelWidth / 2, panelTop + 138, 0xFF94A3B8);
+            }
+            graphics.drawString(font, "ПОЛОЖЕНИЕ И РАЗМЕР", panelLeft + 18, panelTop + 156, 0xFFB9C7D9, false);
+            graphics.drawString(font, "Yaw", panelLeft + 18, panelTop + 160, 0xFF9AAAC0, false);
+            graphics.drawString(font, "Высота", panelLeft + 108, panelTop + 160, 0xFF9AAAC0, false);
+            graphics.drawString(font, "Размер", panelLeft + 198, panelTop + 160, 0xFF9AAAC0, false);
+            graphics.drawString(font, "PNG / JPG / JPEG  •  файл до 20 МБ", panelLeft + 18, panelTop + 194, 0xFF9AAAC0, false);
         }
 
-        graphics.fill(panelLeft + 18, panelTop + panelHeight - 5, panelLeft + panelWidth - 18, panelTop + panelHeight - 4, 0xFF334155);
         super.render(graphics, mouseX, mouseY, partialTick);
+        drawCustomButtons(graphics, mouseX, mouseY);
+    }
+
+    private void drawCustomButtons(GuiGraphics graphics, int mouseX, int mouseY) {
+        drawButton(graphics, panelLeft + 16, panelTop + 30, 78, 20, "НЕБО", true, tab == 0, mouseX, mouseY);
+        drawButton(graphics, panelLeft + 100, panelTop + 30, 82, 20, "ТЕКСТ", true, tab == 1, mouseX, mouseY);
+        drawButton(graphics, panelLeft + 188, panelTop + 30, 78, 20, "ФОТО", true, tab == 2, mouseX, mouseY);
+
+        if (tab == 0) {
+            drawButton(graphics, panelLeft + 14, panelTop + panelHeight - 26, 96, 18,
+                    working.enabled ? "НЕБО  ВКЛ" : "НЕБО  ВЫКЛ", true, working.enabled, mouseX, mouseY);
+        } else if (tab == 1) {
+            drawButton(graphics, panelLeft + 18, panelTop + 109, 42, 18, "‹", previousButton.active, false, mouseX, mouseY);
+            drawButton(graphics, panelLeft + 66, panelTop + 109, 42, 18, "›", nextButton.active, false, mouseX, mouseY);
+            SkyText selected = selectedText();
+            String animation = selected == null ? "Нет" : animationName(selected.animation);
+            drawButton(graphics, panelLeft + 18, panelTop + 179, 164, 18,
+                    "АНИМАЦИЯ  /  " + animation.toUpperCase(Locale.ROOT), animationButton.active, false, mouseX, mouseY);
+            drawButton(graphics, panelLeft + 14, panelTop + panelHeight - 26, 94, 18,
+                    "+ НОВАЯ НАДПИСЬ", true, true, mouseX, mouseY);
+            drawButton(graphics, panelLeft + 114, panelTop + panelHeight - 26, 78, 18,
+                    "УДАЛИТЬ", deleteButton.active, false, mouseX, mouseY);
+        } else {
+            drawButton(graphics, panelLeft + 18, panelTop + 102, 190, 22,
+                    importingImage ? "ЗАГРУЗКА..." : "ВЫБРАТЬ ФОТО", importImageButton.active, true, mouseX, mouseY);
+            drawButton(graphics, panelLeft + 220, panelTop + 102, 130, 22,
+                    "УБРАТЬ ФОТО", removeImageButton.active, false, mouseX, mouseY);
+        }
+
+        int footerY = panelTop + panelHeight - 26;
+        drawButton(graphics, panelLeft + 202, footerY, 98, 18, "СОХРАНИТЬ", saveButton.active, true, mouseX, mouseY);
+        drawButton(graphics, panelLeft + 310, footerY, 96, 18, "ЗАКРЫТЬ", closeButton.active, false, mouseX, mouseY);
+    }
+
+    private void drawButton(GuiGraphics graphics, int x, int y, int w, int h, String label,
+                            boolean enabled, boolean primary, int mouseX, int mouseY) {
+        boolean hovered = enabled && inside(mouseX, mouseY, x, y, w, h);
+        int fill = !enabled ? 0xFF202A39 : hovered ? 0xFF315A78 : primary ? 0xFF174967 : 0xFF202E43;
+        int border = !enabled ? 0xFF354154 : hovered ? 0xFF9AD8FF : primary ? 0xFF5AB7E8 : 0xFF52657E;
+        int text = enabled ? 0xFFF3F7FC : 0xFF75849A;
+        graphics.fill(x + 2, y, x + w - 2, y + h, fill);
+        graphics.fill(x, y + 2, x + w, y + h - 2, fill);
+        graphics.fill(x + 2, y, x + w - 2, y + 1, border);
+        graphics.fill(x + 2, y + h - 1, x + w - 2, y + h, border);
+        graphics.fill(x, y + 2, x + 1, y + h - 2, border);
+        graphics.fill(x + w - 1, y + 2, x + w, y + h - 2, border);
+        graphics.fill(x + 4, y + 2, x + w - 4, y + 3, hovered ? 0xFF6CBCE8 : 0xFF344A63);
+        graphics.drawCenteredString(font, label, x + w / 2, y + (h - 8) / 2, text);
     }
 
     private void drawRgbLabels(GuiGraphics graphics, int y) {
