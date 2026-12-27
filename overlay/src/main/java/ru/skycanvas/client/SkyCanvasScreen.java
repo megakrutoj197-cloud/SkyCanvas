@@ -188,7 +188,7 @@ public final class SkyCanvasScreen extends Screen {
         yawBox.visible = text || photo;
         pitchBox.visible = text || photo;
         scaleBox.visible = text || photo;
-        int geometryY = panelTop + (photo ? 166 : 152);
+        int geometryY = panelTop + (photo ? 166 : 150);
         yawBox.setY(geometryY);
         pitchBox.setY(geometryY);
         scaleBox.setY(geometryY);
@@ -211,7 +211,7 @@ public final class SkyCanvasScreen extends Screen {
         greenBox.setY(panelTop + 201);
         blueBox.setY(panelTop + 201);
 
-        hueY = panelTop + (sky ? 86 : 215);
+        hueY = panelTop + (sky ? 86 : 210);
         brightnessY = panelTop + 124;
         starsY = panelTop + 162;
     }
@@ -580,11 +580,11 @@ public final class SkyCanvasScreen extends Screen {
             graphics.drawCenteredString(font, "СЛОЙ " + (selectedIndex + 1) + " / " + working.texts.size(),
                     panelLeft + panelWidth - 80, panelTop + 112, 0xFFB9C7D9);
             graphics.drawString(font, fitText(textStatus, panelWidth - 36), panelLeft + 18, panelTop + 129, 0xFF83C5FF, false);
-            graphics.drawString(font, "СМЕЩЕНИЕ", panelLeft + 18, panelTop + 141, 0xFF9AAAC0, false);
-            graphics.drawString(font, "ВЫСОТА", panelLeft + 108, panelTop + 141, 0xFF9AAAC0, false);
-            graphics.drawString(font, "РАЗМЕР", panelLeft + 198, panelTop + 141, 0xFF9AAAC0, false);
+            graphics.drawString(font, "СМЕЩЕНИЕ", panelLeft + 18, panelTop + 139, 0xFF9AAAC0, false);
+            graphics.drawString(font, "ВЫСОТА", panelLeft + 108, panelTop + 139, 0xFF9AAAC0, false);
+            graphics.drawString(font, "РАЗМЕР", panelLeft + 198, panelTop + 139, 0xFF9AAAC0, false);
             graphics.drawString(font, "АНИМАЦИЯ", panelLeft + 18, panelTop + 169, 0xFFB9C7D9, false);
-            graphics.drawString(font, "ЦВЕТ ТЕКСТА", panelLeft + 18, panelTop + 203, 0xFFB9C7D9, false);
+            graphics.drawString(font, "ЦВЕТ ТЕКСТА", panelLeft + 18, panelTop + 198, 0xFFB9C7D9, false);
             drawHueBar(graphics);
             drawMarker(graphics, hue, hueY);
         } else {
