@@ -188,7 +188,7 @@ public final class SkyCanvasScreen extends Screen {
         yawBox.visible = text || photo;
         pitchBox.visible = text || photo;
         scaleBox.visible = text || photo;
-        int geometryY = panelTop + (photo ? 168 : 152);
+        int geometryY = panelTop + (photo ? 166 : 152);
         yawBox.setY(geometryY);
         pitchBox.setY(geometryY);
         scaleBox.setY(geometryY);
@@ -535,7 +535,7 @@ public final class SkyCanvasScreen extends Screen {
     private void save() {
         captureTextFields();
         if (tab == 2) captureImageFields();
-        if (tab != 2) onRgbChanged();
+        if (tab == 0) onRgbChanged();
         if (tab == 1 && working.texts.stream().noneMatch(t -> t.text != null && !t.text.isBlank())) {
             textStatus = "Сначала введи надпись в поле выше.";
             textBox.setFocused(true);
@@ -579,10 +579,10 @@ public final class SkyCanvasScreen extends Screen {
             graphics.drawString(font, "ТЕКСТ НАДПИСИ", panelLeft + 18, panelTop + 73, 0xFFE8F1FC, false);
             graphics.drawCenteredString(font, "СЛОЙ " + (selectedIndex + 1) + " / " + working.texts.size(),
                     panelLeft + panelWidth - 80, panelTop + 112, 0xFFB9C7D9);
-            graphics.drawString(font, textStatus, panelLeft + 18, panelTop + 133, 0xFF83C5FF, false);
-            graphics.drawString(font, "СМЕЩЕНИЕ", panelLeft + 18, panelTop + 140, 0xFF9AAAC0, false);
-            graphics.drawString(font, "ВЫСОТА", panelLeft + 108, panelTop + 140, 0xFF9AAAC0, false);
-            graphics.drawString(font, "РАЗМЕР", panelLeft + 198, panelTop + 140, 0xFF9AAAC0, false);
+            graphics.drawString(font, fitText(textStatus, panelWidth - 36), panelLeft + 18, panelTop + 129, 0xFF83C5FF, false);
+            graphics.drawString(font, "СМЕЩЕНИЕ", panelLeft + 18, panelTop + 141, 0xFF9AAAC0, false);
+            graphics.drawString(font, "ВЫСОТА", panelLeft + 108, panelTop + 141, 0xFF9AAAC0, false);
+            graphics.drawString(font, "РАЗМЕР", panelLeft + 198, panelTop + 141, 0xFF9AAAC0, false);
             graphics.drawString(font, "АНИМАЦИЯ", panelLeft + 18, panelTop + 169, 0xFFB9C7D9, false);
             graphics.drawString(font, "ЦВЕТ ТЕКСТА", panelLeft + 18, panelTop + 203, 0xFFB9C7D9, false);
             drawHueBar(graphics);
@@ -597,9 +597,9 @@ public final class SkyCanvasScreen extends Screen {
                 graphics.drawCenteredString(font, "Здесь появится выбранное изображение", panelLeft + panelWidth / 2, panelTop + 138, 0xFF94A3B8);
             }
             graphics.drawString(font, "ПОЛОЖЕНИЕ И РАЗМЕР", panelLeft + 18, panelTop + 156, 0xFFB9C7D9, false);
-            graphics.drawString(font, "Yaw", panelLeft + 18, panelTop + 160, 0xFF9AAAC0, false);
-            graphics.drawString(font, "Высота", panelLeft + 108, panelTop + 160, 0xFF9AAAC0, false);
-            graphics.drawString(font, "Размер", panelLeft + 198, panelTop + 160, 0xFF9AAAC0, false);
+            graphics.drawString(font, "Yaw", panelLeft + 18, panelTop + 157, 0xFF9AAAC0, false);
+            graphics.drawString(font, "Высота", panelLeft + 108, panelTop + 157, 0xFF9AAAC0, false);
+            graphics.drawString(font, "Размер", panelLeft + 198, panelTop + 157, 0xFF9AAAC0, false);
             graphics.drawString(font, "PNG / JPG / JPEG  •  файл до 20 МБ", panelLeft + 18, panelTop + 194, 0xFF9AAAC0, false);
         }
 
