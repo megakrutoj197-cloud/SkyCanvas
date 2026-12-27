@@ -150,23 +150,23 @@ public final class SkyCanvasScreen extends Screen {
         textTabButton.setMessage(Component.literal(text ? "• Текст" : "Текст"));
         imageTabButton.setMessage(Component.literal(photo ? "• Фото" : "Фото"));
 
-        textBox.setVisible(text);
-        previousButton.setVisible(text);
-        nextButton.setVisible(text);
-        animationButton.setVisible(text);
-        yawBox.setVisible(text || photo);
-        pitchBox.setVisible(text || photo);
-        scaleBox.setVisible(text || photo);
-        importImageButton.setVisible(photo);
-        removeImageButton.setVisible(photo);
+        textBox.visible = text;
+        previousButton.visible = text;
+        nextButton.visible = text;
+        animationButton.visible = text;
+        yawBox.visible = text || photo;
+        pitchBox.visible = text || photo;
+        scaleBox.visible = text || photo;
+        importImageButton.visible = photo;
+        removeImageButton.visible = photo;
         removeImageButton.active = working.imageBase64 != null && !working.imageBase64.isBlank();
 
-        enabledButton.setVisible(sky);
-        addButton.setVisible(text);
-        deleteButton.setVisible(text);
-        redBox.setVisible(sky || text);
-        greenBox.setVisible(sky || text);
-        blueBox.setVisible(sky || text);
+        enabledButton.visible = sky;
+        addButton.visible = text;
+        deleteButton.visible = text;
+        redBox.visible = sky || text;
+        greenBox.visible = sky || text;
+        blueBox.visible = sky || text;
         redBox.setY(panelTop + (sky ? 178 : 215));
         greenBox.setY(panelTop + (sky ? 178 : 215));
         blueBox.setY(panelTop + (sky ? 178 : 215));
