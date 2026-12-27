@@ -11,15 +11,18 @@ import ru.skycanvas.config.SkyConfig;
 
 import java.util.Base64;
 import java.util.Objects;
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
 
 public final class SkyImageRenderer {
     private static final Identifier IMAGE_TEXTURE = Identifier.fromNamespaceAndPath("skycanvas", "uploaded_sky_image");
-    private static final float DISTANCE = 118.0F;
+    private static final float DISTANCE = 105.0F;
     private static final int FULL_BRIGHT = 15_728_880;
 
     private static String loadedData = "";
     private static float aspectRatio = 1.0F;
     private static boolean failed;
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private SkyImageRenderer() {
     }
@@ -42,7 +45,7 @@ public final class SkyImageRenderer {
         pose.translate(dx * DISTANCE, dy * DISTANCE, dz * DISTANCE);
         pose.rotate(cameraOrientation);
 
-        float height = 4.0F * config.imageScale;
+        float height = 16.0F * config.imageScale;
         float width = height * aspectRatio;
         VertexConsumer consumer = buffers.getBuffer(RenderTypes.text(IMAGE_TEXTURE));
         consumer.addVertex(pose, -width / 2, -height / 2, 0).setColor(0xFFFFFFFF).setUv(0, 1).setOverlay(0).setLight(FULL_BRIGHT).setNormal(0, 0, 1);
@@ -69,6 +72,7 @@ public final class SkyImageRenderer {
         } catch (Exception exception) {
             failed = true;
             loadedData = encoded;
+            LOGGER.error("SkyCanvas could not decode the uploaded sky image", exception);
             return false;
         }
     }
