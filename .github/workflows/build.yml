@@ -62,7 +62,7 @@ jobs:
           mod_id=skycanvas
           mod_name=SkyCanvas
           mod_license=MIT
-          mod_version=1.2.7
+          mod_version=1.2.8
           mod_group_id=ru.skycanvas
           EOF
 

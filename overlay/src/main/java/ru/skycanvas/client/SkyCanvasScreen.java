@@ -46,6 +46,7 @@ public final class SkyCanvasScreen extends Screen {
     private int selectedColor;
     private boolean updatingFields;
     private boolean importingImage;
+    private boolean removeBackground;
     private String imageStatus = "Фото ещё не выбрано";
     private String textStatus = "Надпись повторится по всему небу, как созвездие.";
 
@@ -53,7 +54,7 @@ public final class SkyCanvasScreen extends Screen {
     private EditBox textBox, yawBox, pitchBox, scaleBox;
     private Button skyTabButton, textTabButton, imageTabButton, enabledButton;
     private Button previousButton, nextButton, animationButton, importImageButton, removeImageButton;
-    private Button addButton, deleteButton, saveButton, closeButton;
+    private Button addButton, deleteButton, saveButton, closeButton, backgroundButton;
 
     public SkyCanvasScreen() {
         super(Component.literal("SkyCanvas"));
@@ -102,6 +103,11 @@ public final class SkyCanvasScreen extends Screen {
                 .bounds(panelLeft + 18, panelTop + 102, 190, 22).build());
         removeImageButton = addRenderableWidget(Button.builder(Component.literal("Убрать фото"), b -> removeImage())
                 .bounds(panelLeft + 220, panelTop + 102, 130, 22).build());
+
+        backgroundButton = addRenderableWidget(Button.builder(Component.literal("Фон: оставить"), b -> {
+            removeBackground = !removeBackground;
+            b.setMessage(Component.literal(removeBackground ? "Фон: убрать" : "Фон: оставить"));
+        }).bounds(panelLeft + 18, panelTop + 194, 190, 18).build());
 
         redBox = addRenderableWidget(rgbBox(panelLeft + 18, panelTop + 201));
         greenBox = addRenderableWidget(rgbBox(panelLeft + 82, panelTop + 201));
@@ -190,6 +196,8 @@ public final class SkyCanvasScreen extends Screen {
         pitchBox.setY(geometryY);
         scaleBox.setY(geometryY);
 
+        backgroundButton.visible = photo;
+        backgroundButton.active = !importingImage;
         importImageButton.visible = photo;
         importImageButton.setY(panelTop + 102);
         removeImageButton.visible = photo;
@@ -250,7 +258,7 @@ public final class SkyCanvasScreen extends Screen {
         selected.text = textBox.getValue();
         selected.yaw = parseFloat(yawBox.getValue(), selected.yaw, -180.0F, 180.0F);
         selected.pitch = parseFloat(pitchBox.getValue(), selected.pitch, -82.0F, -8.0F);
-        selected.scale = parseFloat(scaleBox.getValue(), selected.scale, 0.1F, 2.5F);
+        selected.scale = parseFloat(scaleBox.getValue(), selected.scale, 0.1F, 5.0F);
         selected.sanitize();
     }
 
@@ -330,8 +338,10 @@ public final class SkyCanvasScreen extends Screen {
     private void importImage() {
         if (importingImage) return;
         captureImageFields();
+        final boolean cutBackground = removeBackground;
         importingImage = true;
         importImageButton.active = false;
+        backgroundButton.active = false;
         imageStatus = "Открываю системный выбор файла…";
 
         Minecraft minecraft = Minecraft.getInstance();
@@ -359,12 +369,14 @@ public final class SkyCanvasScreen extends Screen {
                 if (chooserFailure != null) {
                     importingImage = false;
                     importImageButton.active = true;
+                    backgroundButton.active = true;
                     imageStatus = "Не удалось открыть окно выбора файла: " + safeMessage(chooserFailure);
                     return;
                 }
                 if (chosenFile == null) {
                     importingImage = false;
                     importImageButton.active = true;
+                    backgroundButton.active = true;
                     imageStatus = "Импорт отменён. Можно выбрать другое фото.";
                     return;
                 }
@@ -372,7 +384,7 @@ public final class SkyCanvasScreen extends Screen {
                 imageStatus = "Обрабатываю фото в фоне…";
                 CompletableFuture.supplyAsync(() -> {
                     try {
-                        return prepareImage(chosenFile);
+                        return StickerImport.prepare(chosenFile, cutBackground);
                     } catch (Exception exception) {
                         throw new CompletionException(exception);
                     }
@@ -380,6 +392,7 @@ public final class SkyCanvasScreen extends Screen {
                     if (minecraft.screen != this) return;
                     importingImage = false;
                     importImageButton.active = true;
+                    backgroundButton.active = true;
                     if (error != null) {
                         Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
                         imageStatus = "Ошибка импорта: " + safeMessage(cause);
@@ -511,6 +524,12 @@ public final class SkyCanvasScreen extends Screen {
 
     private void updateHue(double mouseX) {
         hue = clamp01((float) ((mouseX - hueX) / (sliderWidth - 1.0F)));
+        saturation = 1.0F;
+        brightness = tab == 1 ? 1.0F : Math.max(0.12F, brightness);
+        if (tab == 1 && selectedText() != null && "rainbow".equals(selectedText().animation)) {
+            selectedText().animation = "none";
+            animationButton.setMessage(Component.literal("Анимация: Нет"));
+        }
         updateSelectedColor();
     }
 
@@ -531,7 +550,11 @@ public final class SkyCanvasScreen extends Screen {
     }
 
     private void save() {
-        captureTextFields();
+        if (importingImage) return;
+        if (tab == 1) {
+            captureTextFields();
+            if (selectedText() != null) selectedText().color = selectedColor | 0xFF000000;
+        }
         if (tab == 2) captureImageFields();
         if (tab == 0) onRgbChanged();
         working.sanitize();
@@ -574,9 +597,11 @@ public final class SkyCanvasScreen extends Screen {
             graphics.drawString(font, fitText(textStatus, panelWidth - 36), panelLeft + 18, panelTop + 129, 0xFF83C5FF, false);
             graphics.drawString(font, "СМЕЩЕНИЕ", panelLeft + 18, panelTop + 139, 0xFF9AAAC0, false);
             graphics.drawString(font, "ВЫСОТА", panelLeft + 108, panelTop + 139, 0xFF9AAAC0, false);
-            graphics.drawString(font, "РАЗМЕР", panelLeft + 198, panelTop + 139, 0xFF9AAAC0, false);
+            graphics.drawString(font, "РАЗМЕР (до 5)", panelLeft + 198, panelTop + 139, 0xFF9AAAC0, false);
             graphics.drawString(font, "АНИМАЦИЯ", panelLeft + 18, panelTop + 169, 0xFFB9C7D9, false);
             graphics.drawString(font, "ЦВЕТ ТЕКСТА", panelLeft + 18, panelTop + 198, 0xFFB9C7D9, false);
+            graphics.fill(panelLeft + 112, panelTop + 197, panelLeft + 124, panelTop + 207, selectedColor);
+            graphics.drawString(font, String.format(Locale.ROOT, "#%06X", selectedColor & 0xFFFFFF), panelLeft + 130, panelTop + 198, selectedColor, false);
             drawHueBar(graphics);
             drawMarker(graphics, hue, hueY);
         } else {
@@ -588,11 +613,10 @@ public final class SkyCanvasScreen extends Screen {
             } else {
                 graphics.drawCenteredString(font, "Здесь появится выбранное изображение", panelLeft + panelWidth / 2, panelTop + 138, 0xFF94A3B8);
             }
-            graphics.drawString(font, "ПОЛОЖЕНИЕ И РАЗМЕР", panelLeft + 18, panelTop + 156, 0xFFB9C7D9, false);
             graphics.drawString(font, "Yaw", panelLeft + 18, panelTop + 157, 0xFF9AAAC0, false);
             graphics.drawString(font, "Высота", panelLeft + 108, panelTop + 157, 0xFF9AAAC0, false);
             graphics.drawString(font, "Размер", panelLeft + 198, panelTop + 157, 0xFF9AAAC0, false);
-            graphics.drawString(font, "PNG / JPG / JPEG  •  файл до 20 МБ", panelLeft + 18, panelTop + 194, 0xFF9AAAC0, false);
+            graphics.drawString(font, "PNG / JPG • до 20 МБ", panelLeft + 220, panelTop + 200, 0xFF9AAAC0, false);
         }
 
         super.render(graphics, mouseX, mouseY, partialTick);
@@ -623,6 +647,8 @@ public final class SkyCanvasScreen extends Screen {
                     importingImage ? "ЗАГРУЗКА..." : "ВЫБРАТЬ ФОТО", importImageButton.active, true, mouseX, mouseY);
             drawButton(graphics, panelLeft + 220, panelTop + 102, 130, 22,
                     "УБРАТЬ ФОТО", removeImageButton.active, false, mouseX, mouseY);
+            drawButton(graphics, panelLeft + 18, panelTop + 194, 190, 18,
+                    removeBackground ? "ФОН: УБРАТЬ" : "ФОН: ОСТАВИТЬ", backgroundButton.active, removeBackground, mouseX, mouseY);
         }
 
         int footerY = panelTop + panelHeight - 26;
