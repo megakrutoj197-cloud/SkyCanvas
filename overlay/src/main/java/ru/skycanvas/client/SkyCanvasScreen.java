@@ -38,7 +38,7 @@ public final class SkyCanvasScreen extends Screen {
     private int tab;
     private int selectedIndex = -1;
     private int panelLeft, panelTop, panelWidth, panelHeight;
-    private int hueX, hueY, brightnessY, sliderWidth, activeSlider;
+    private int hueX, hueY, brightnessY, starsY, sliderWidth, activeSlider;
     private float hue, saturation, brightness;
     private int selectedColor;
     private boolean updatingFields;
@@ -64,6 +64,7 @@ public final class SkyCanvasScreen extends Screen {
         hueX = panelLeft + 18;
         sliderWidth = panelWidth - 36;
         brightnessY = panelTop + 130;
+        starsY = panelTop + 157;
 
         skyTabButton = addRenderableWidget(Button.builder(Component.literal("Небо"), b -> switchTab(0))
                 .bounds(panelLeft + 16, panelTop + 26, 72, 20).build());
@@ -167,9 +168,9 @@ public final class SkyCanvasScreen extends Screen {
         redBox.visible = sky || text;
         greenBox.visible = sky || text;
         blueBox.visible = sky || text;
-        redBox.setY(panelTop + (sky ? 178 : 215));
-        greenBox.setY(panelTop + (sky ? 178 : 215));
-        blueBox.setY(panelTop + (sky ? 178 : 215));
+        redBox.setY(panelTop + (sky ? 190 : 215));
+        greenBox.setY(panelTop + (sky ? 190 : 215));
+        blueBox.setY(panelTop + (sky ? 190 : 215));
         hueY = panelTop + (sky ? 82 : 193);
         brightnessY = panelTop + 130;
     }
@@ -403,6 +404,10 @@ public final class SkyCanvasScreen extends Screen {
         updateSelectedColor();
     }
 
+    private void updateStars(double mouseX) {
+        working.stars = clamp01((float)((mouseX - hueX) / (sliderWidth - 1.0F)));
+    }
+
     private void updateSelectedColor() {
         selectedColor = hsvToRgb(hue, saturation, brightness);
         applySelectedColor();
@@ -437,8 +442,11 @@ public final class SkyCanvasScreen extends Screen {
             graphics.drawString(font, "Яркость", panelLeft + 18, panelTop + 111, 0xFFE5E7EB, false);
             drawBrightnessBar(graphics);
             drawMarker(graphics, (brightness - 0.12F) / 0.88F, brightnessY);
-            graphics.drawString(font, "RGB (каждый канал 0–255)", panelLeft + 18, panelTop + 164, 0xFFE5E7EB, false);
-            drawColorPreview(graphics, panelLeft + 200, panelTop + 174);
+            graphics.drawString(font, "Яркость звёзд", panelLeft + 18, panelTop + 145, 0xFFE5E7EB, false);
+            drawStarsBar(graphics);
+            drawMarker(graphics, working.stars, starsY);
+            graphics.drawString(font, "RGB (каждый канал 0–255)", panelLeft + 18, panelTop + 180, 0xFFE5E7EB, false);
+            drawColorPreview(graphics, panelLeft + 200, panelTop + 186);
         } else if (tab == 1) {
             SkyText selected = selectedText();
             graphics.drawString(font, "Текст надписи", panelLeft + 18, panelTop + 56, 0xFFE5E7EB, false);
@@ -451,8 +459,6 @@ public final class SkyCanvasScreen extends Screen {
             drawHueBar(graphics);
             drawMarker(graphics, hue, hueY);
             drawColorPreview(graphics, panelLeft + 200, panelTop + 213);
-            graphics.drawString(font, working.imageBase64 == null || working.imageBase64.isBlank() ? "Фото не добавлено" : "Также есть фото — смотри вкладку «Фото»",
-                    panelLeft + 18, panelTop + 234, 0xFF94A3B8, false);
         } else {
             graphics.drawString(font, "Изображение в небе", panelLeft + 18, panelTop + 68, 0xFFE5E7EB, false);
             graphics.drawString(font, working.imageBase64 == null || working.imageBase64.isBlank()
@@ -465,9 +471,9 @@ public final class SkyCanvasScreen extends Screen {
         }
 
         if (tab == 0 || tab == 1) {
-            graphics.drawString(font, "R", panelLeft + 18, panelTop + (tab == 0 ? 168 : 205), 0xFF9CA3AF, false);
-            graphics.drawString(font, "G", panelLeft + 72, panelTop + (tab == 0 ? 168 : 205), 0xFF9CA3AF, false);
-            graphics.drawString(font, "B", panelLeft + 126, panelTop + (tab == 0 ? 168 : 205), 0xFF9CA3AF, false);
+            graphics.drawString(font, "R", panelLeft + 18, panelTop + (tab == 0 ? 180 : 205), 0xFF9CA3AF, false);
+            graphics.drawString(font, "G", panelLeft + 72, panelTop + (tab == 0 ? 180 : 205), 0xFF9CA3AF, false);
+            graphics.drawString(font, "B", panelLeft + 126, panelTop + (tab == 0 ? 180 : 205), 0xFF9CA3AF, false);
         }
         graphics.fill(panelLeft + 18, panelTop + panelHeight - 4, panelLeft + panelWidth - 18, panelTop + panelHeight - 3, 0xFF334155);
         super.render(graphics, mouseX, mouseY, partialTick);
@@ -479,6 +485,16 @@ public final class SkyCanvasScreen extends Screen {
         }
         graphics.fill(hueX - 1, hueY - 1, hueX + sliderWidth + 1, hueY, 0xFFFFFFFF);
         graphics.fill(hueX - 1, hueY + 12, hueX + sliderWidth + 1, hueY + 13, 0xFFFFFFFF);
+    }
+
+    private void drawStarsBar(GuiGraphics graphics) {
+        for (int i = 0; i < sliderWidth; i++) {
+            int channel = Math.round(255.0F * i / (sliderWidth - 1.0F));
+            int color = 0xFF000000 | (channel << 16) | (channel << 8) | channel;
+            graphics.fill(hueX + i, starsY, hueX + i + 1, starsY + 10, color);
+        }
+        graphics.fill(hueX - 1, starsY - 1, hueX + sliderWidth + 1, starsY, 0xFFFFFFFF);
+        graphics.fill(hueX - 1, starsY + 10, hueX + sliderWidth + 1, starsY + 11, 0xFFFFFFFF);
     }
 
     private void drawBrightnessBar(GuiGraphics graphics) {
@@ -515,6 +531,11 @@ public final class SkyCanvasScreen extends Screen {
             updateBrightness(x);
             return true;
         }
+        if (tab == 0 && click.button() == 0 && inside(x, y, hueX, starsY - 3, sliderWidth, 17)) {
+            activeSlider = 3;
+            updateStars(x);
+            return true;
+        }
         return super.mouseClicked(click, doubled);
     }
 
@@ -526,6 +547,10 @@ public final class SkyCanvasScreen extends Screen {
         }
         if (activeSlider == 2) {
             updateBrightness(click.x());
+            return true;
+        }
+        if (activeSlider == 3) {
+            updateStars(click.x());
             return true;
         }
         return super.mouseDragged(click, offsetX, offsetY);
