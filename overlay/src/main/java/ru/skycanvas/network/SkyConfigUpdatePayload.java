@@ -10,35 +10,33 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import ru.skycanvas.SkyCanvas;
-import ru.skycanvas.config.SkyConfig;
 import ru.skycanvas.config.SkyConfigManager;
 
-public record SkyConfigUpdatePayload(int skyColor, boolean enabled) implements CustomPacketPayload {
+public record SkyConfigUpdatePayload(String json) implements CustomPacketPayload {
     public static final Type<SkyConfigUpdatePayload> TYPE = new Type<>(
             Identifier.fromNamespaceAndPath(SkyCanvas.MOD_ID, "update_sky_config")
     );
 
     public static final StreamCodec<ByteBuf, SkyConfigUpdatePayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.INT,
-            SkyConfigUpdatePayload::skyColor,
-            ByteBufCodecs.BOOL,
-            SkyConfigUpdatePayload::enabled,
+            ByteBufCodecs.STRING_UTF8,
+            SkyConfigUpdatePayload::json,
             SkyConfigUpdatePayload::new
     );
 
     public static void handle(SkyConfigUpdatePayload payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) return;
-
-        if (!Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(player.createCommandSourceStack())) {
-            player.sendSystemMessage(Component.literal("SkyCanvas: нужны права оператора, чтобы менять настройки неба."));
-            return;
-        }
-
-        SkyConfig config = SkyConfigManager.get();
-        config.skyColor = payload.skyColor() | 0xFF000000;
-        config.enabled = payload.enabled();
-        SkyConfigManager.saveAndSync(player.createCommandSourceStack().getServer());
-        player.sendSystemMessage(Component.literal("SkyCanvas: настройки неба сохранены."));
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player)) return;
+            if (payload.json() == null || payload.json().length() > 28_000) {
+                player.sendSystemMessage(Component.literal("SkyCanvas: настройки слишком большие."));
+                return;
+            }
+            if (!Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(player.createCommandSourceStack())) {
+                player.sendSystemMessage(Component.literal("SkyCanvas: менять небо может только оператор."));
+                return;
+            }
+            SkyConfigManager.replaceAndSync(payload.json(), player.createCommandSourceStack().getServer());
+            player.sendSystemMessage(Component.literal("SkyCanvas: настройки сохранены для всех игроков."));
+        });
     }
 
     @Override
