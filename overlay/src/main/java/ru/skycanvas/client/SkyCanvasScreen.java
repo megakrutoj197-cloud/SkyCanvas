@@ -79,7 +79,9 @@ public final class SkyCanvasScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        // Do not call Screen.renderBackground here: on 1.21.11 it requests a blur pass,
+        // which can crash when another screen/background hook already blurred this frame.
+        graphics.fill(0, 0, width, height, 0x80000000);
         graphics.fill(panelLeft, panelTop, panelLeft + PANEL_WIDTH, panelTop + PANEL_HEIGHT, 0xEE111827);
         graphics.fill(panelLeft, panelTop, panelLeft + PANEL_WIDTH, panelTop + 2, 0xFF65B8FF);
         graphics.drawCenteredString(font, "Настройки неба SkyCanvas", width / 2, panelTop + 14, 0xFFFFFFFF);
