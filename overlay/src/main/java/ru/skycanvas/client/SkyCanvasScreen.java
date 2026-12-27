@@ -547,6 +547,7 @@ public final class SkyCanvasScreen extends Screen {
             } else {
                 graphics.drawCenteredString(font, "НАДПИСЬ " + (selectedIndex + 1) + " / " + working.texts.size(), panelLeft + panelWidth / 2, panelTop + 123, 0xFFE2E8F0);
             }
+            graphics.drawString(font, textStatus, panelLeft + 18, panelTop + 135, 0xFF93C5FD, false);
 
             graphics.drawString(font, "Смещение", panelLeft + 18, panelTop + 146, 0xFF94A3B8, false);
             graphics.drawString(font, "Высота", panelLeft + 108, panelTop + 146, 0xFF94A3B8, false);
@@ -559,7 +560,7 @@ public final class SkyCanvasScreen extends Screen {
             drawColorPreview(graphics, panelLeft + 230, panelTop + 251);
         } else {
             graphics.drawString(font, "ИЗОБРАЖЕНИЕ В НЕБЕ", panelLeft + 18, panelTop + 78, 0xFFE2E8F0, false);
-            graphics.drawString(font, imageStatus, panelLeft + 18, panelTop + 92, 0xFF93C5FD, false);
+            graphics.drawString(font, fitText(imageStatus, panelWidth - 36), panelLeft + 18, panelTop + 92, 0xFF93C5FD, false);
             graphics.drawString(font, "ПОЛОЖЕНИЕ И РАЗМЕР", panelLeft + 18, panelTop + 159, 0xFFCBD5E1, false);
             graphics.drawString(font, "Yaw", panelLeft + 18, panelTop + 174, 0xFF94A3B8, false);
             graphics.drawString(font, "Высота", panelLeft + 108, panelTop + 174, 0xFF94A3B8, false);
@@ -718,6 +719,16 @@ public final class SkyCanvasScreen extends Screen {
         h /= 6;
         if (h < 0) h += 1;
         return new float[]{h, max == 0 ? 0 : delta / max, max};
+    }
+
+    private String fitText(String value, int maxWidth) {
+        if (value == null) return "";
+        String result = value;
+        while (!result.isEmpty() && font.width(result) > maxWidth) {
+            result = result.substring(0, result.length() - 1);
+        }
+        if (!result.equals(value) && result.length() > 3) result = result.substring(0, result.length() - 3) + "...";
+        return result;
     }
 
     private void notifyPlayer(String message) {
