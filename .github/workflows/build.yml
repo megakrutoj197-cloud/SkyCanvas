@@ -62,7 +62,7 @@ jobs:
           mod_id=skycanvas
           mod_name=SkyCanvas
           mod_license=MIT
-          mod_version=1.2.3
+          mod_version=1.2.4
           mod_group_id=ru.skycanvas
           EOF
 
@@ -162,7 +162,7 @@ jobs:
 
       - name: Build mod
         working-directory: skycanvas_project
-        run: gradle --no-daemon --no-configuration-cache --refresh-dependencies --stacktrace clean build
+        run: gradle --no-daemon --no-configuration-cache --stacktrace clean build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4

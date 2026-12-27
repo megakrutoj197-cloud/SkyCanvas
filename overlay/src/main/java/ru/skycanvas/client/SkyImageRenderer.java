@@ -10,6 +10,12 @@ import net.minecraft.resources.Identifier;
 import ru.skycanvas.config.SkyConfig;
 
 import java.util.Base64;
+import java.io.ByteArrayInputStream;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import java.awt.image.BufferedImage;
+import java.util.Iterator;
 import java.util.Objects;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
@@ -45,13 +51,41 @@ public final class SkyImageRenderer {
         pose.translate(dx * DISTANCE, dy * DISTANCE, dz * DISTANCE);
         pose.rotate(cameraOrientation);
 
-        float height = 16.0F * config.imageScale;
+        float height = 24.0F * config.imageScale;
         float width = height * aspectRatio;
-        VertexConsumer consumer = buffers.getBuffer(RenderTypes.text(IMAGE_TEXTURE));
-        consumer.addVertex(pose, -width / 2, -height / 2, 0).setColor(0xFFFFFFFF).setUv(0, 1).setOverlay(0).setLight(FULL_BRIGHT).setNormal(0, 0, 1);
-        consumer.addVertex(pose, -width / 2, height / 2, 0).setColor(0xFFFFFFFF).setUv(0, 0).setOverlay(0).setLight(FULL_BRIGHT).setNormal(0, 0, 1);
-        consumer.addVertex(pose, width / 2, height / 2, 0).setColor(0xFFFFFFFF).setUv(1, 0).setOverlay(0).setLight(FULL_BRIGHT).setNormal(0, 0, 1);
-        consumer.addVertex(pose, width / 2, -height / 2, 0).setColor(0xFFFFFFFF).setUv(1, 1).setOverlay(0).setLight(FULL_BRIGHT).setNormal(0, 0, 1);
+        VertexConsumer consumer = buffers.getBuffer(RenderTypes.textSeeThrough(IMAGE_TEXTURE));
+        consumer.addVertex(pose, -width / 2, -height / 2, 0).setColor(0xFFFFFFFF).setUv(0, 1).setLight(FULL_BRIGHT);
+        consumer.addVertex(pose, -width / 2, height / 2, 0).setColor(0xFFFFFFFF).setUv(0, 0).setLight(FULL_BRIGHT);
+        consumer.addVertex(pose, width / 2, height / 2, 0).setColor(0xFFFFFFFF).setUv(1, 0).setLight(FULL_BRIGHT);
+        consumer.addVertex(pose, width / 2, -height / 2, 0).setColor(0xFFFFFFFF).setUv(1, 1).setLight(FULL_BRIGHT);
+    }
+
+    // The server stores JPEG for compact packets. NativeImage.read validates PNG,
+    // so decode both supported formats with ImageIO and transfer ARGB pixels.
+    private static NativeImage decodeImage(byte[] bytes) throws Exception {
+        try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            if (input == null) throw new IllegalArgumentException("Invalid image stream");
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) throw new IllegalArgumentException("Unknown image format");
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(input, true, true);
+                int width = reader.getWidth(0), height = reader.getHeight(0);
+                if (width < 1 || height < 1 || width > 256 || height > 256)
+                    throw new IllegalArgumentException("Image dimensions exceed limit");
+                BufferedImage source = reader.read(0);
+                NativeImage result = new NativeImage(width, height, false);
+                try {
+                    for (int y = 0; y < height; y++)
+                        for (int x = 0; x < width; x++)
+                            result.setPixel(x, y, source.getRGB(x, y));
+                    return result;
+                } catch (RuntimeException e) {
+                    result.close();
+                    throw e;
+                }
+            } finally { reader.dispose(); }
+        }
     }
 
     private static boolean ensureTexture(String encoded, Minecraft minecraft) {
@@ -61,7 +95,7 @@ public final class SkyImageRenderer {
         try {
             byte[] bytes = Base64.getDecoder().decode(encoded);
             if (bytes.length == 0 || bytes.length > 16_500) throw new IllegalArgumentException("Image payload too large");
-            NativeImage image = NativeImage.read(bytes);
+            NativeImage image = decodeImage(bytes);
             if (image.getWidth() > 256 || image.getHeight() > 256) {
                 image.close();
                 throw new IllegalArgumentException("Image dimensions exceed 256x256");

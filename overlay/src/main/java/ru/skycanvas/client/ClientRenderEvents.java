@@ -63,12 +63,10 @@ public final class ClientRenderEvents {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) return;
 
-        LevelRenderState levelState = event.getLevelRenderState();
-        if (!levelState.cameraRenderState.initialized || levelState.cameraRenderState.orientation == null) return;
 
         Font font = minecraft.font;
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        Quaternionf cameraOrientation = new Quaternionf(levelState.cameraRenderState.orientation);
+        Quaternionf cameraOrientation = new Quaternionf(minecraft.gameRenderer.getMainCamera().rotation());
         double time = System.currentTimeMillis() / 1000.0;
         int renderedStamps = 0;
 
@@ -86,14 +84,14 @@ public final class ClientRenderEvents {
 
             for (int i = 0; i < STAMPS_PER_TEXT && renderedStamps < MAX_TOTAL_STAMPS; i++) {
                 double yaw = Math.toRadians(skyText.yaw + yawPhase + i * 137.507764 + (random.nextDouble() - 0.5) * 10.0);
-                float elevation = clamp(centerElevation + (random.nextFloat() - 0.5F) * 38.0F, 8.0F, 82.0F);
+                float elevation = clamp((i % 2 == 0 ? 15.0F : 48.0F) + (centerElevation - 35.0F) * 0.35F + (random.nextFloat() - 0.5F) * 12.0F, 8.0F, 78.0F);
                 double pitch = Math.toRadians(elevation);
                 float cosPitch = (float) Math.cos(pitch);
                 float directionX = (float) (-Math.sin(yaw) * cosPitch);
                 float directionY = (float) Math.sin(pitch);
                 float directionZ = (float) (Math.cos(yaw) * cosPitch);
 
-                Matrix4f pose = new Matrix4f(event.getModelViewMatrix());
+                Matrix4f pose = new Matrix4f();
                 pose.translate(directionX * SKY_TEXT_DISTANCE, directionY * SKY_TEXT_DISTANCE, directionZ * SKY_TEXT_DISTANCE);
                 // Counter-rotate the camera view so the text remains a readable billboard.
                 pose.rotate(cameraOrientation);
@@ -119,17 +117,17 @@ public final class ClientRenderEvents {
                 float sizeJitter = 0.82F + random.nextFloat() * 0.36F;
                 float scale = BASE_TEXT_SCALE * skyText.scale * animatedScale * sizeJitter;
                 float textWidth = font.width(skyText.text);
-                pose.translate(-textWidth / 2.0F, -font.lineHeight / 2.0F, 0.0F);
                 pose.scale(scale, -scale, scale);
+                pose.translate(-textWidth / 2.0F, -font.lineHeight / 2.0F, 0.0F);
 
                 int drawColor = (alpha << 24) | (animatedColor & 0x00FFFFFF);
                 font.drawInBatch(skyText.text, 0.0F, 0.0F, drawColor, true, pose, buffers,
-                        Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
+                        Font.DisplayMode.SEE_THROUGH, 0, FULL_BRIGHT);
                 renderedStamps++;
             }
         }
 
-        SkyImageRenderer.render(config, event.getModelViewMatrix(), cameraOrientation, buffers);
+        SkyImageRenderer.render(config, new Matrix4f(), cameraOrientation, buffers);
         buffers.endBatch();
     }
 
