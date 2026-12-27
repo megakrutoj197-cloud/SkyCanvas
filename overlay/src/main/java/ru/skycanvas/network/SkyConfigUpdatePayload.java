@@ -37,7 +37,7 @@ public record SkyConfigUpdatePayload(int skyColor, boolean enabled) implements C
         SkyConfig config = SkyConfigManager.get();
         config.skyColor = payload.skyColor() | 0xFF000000;
         config.enabled = payload.enabled();
-        SkyConfigManager.saveAndSync(player.getServer());
+        SkyConfigManager.saveAndSync(player.serverLevel().getServer());
         player.sendSystemMessage(Component.literal("SkyCanvas: настройки неба сохранены."));
     }
 
