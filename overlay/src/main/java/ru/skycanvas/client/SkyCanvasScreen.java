@@ -58,10 +58,7 @@ public final class SkyCanvasScreen extends Screen {
     public SkyCanvasScreen() {
         super(Component.literal("SkyCanvas"));
         working = SkyConfigManager.fromJson(SkyConfigManager.toJson(ClientSkyState.get()));
-        if (working.texts.isEmpty()) {
-            working.texts.add(new SkyText("draft", "", 0.0F, -35.0F, 0.85F, 0xFFE8F2FF));
-        }
-        selectedIndex = 0;
+        selectedIndex = working.texts.isEmpty() ? -1 : 0;
     }
 
     @Override
@@ -232,7 +229,7 @@ public final class SkyCanvasScreen extends Screen {
             previousButton.active = false;
             nextButton.active = false;
             deleteButton.active = false;
-            textStatus = "Введи надпись в поле выше — слой уже создан.";
+            textStatus = "Нет надписей. Нажми «+ Новая надпись», чтобы добавить слой.";
             return;
         }
 
@@ -291,9 +288,10 @@ public final class SkyCanvasScreen extends Screen {
         if (selectedText() == null) return;
         working.texts.remove(selectedIndex);
         if (working.texts.isEmpty()) {
-            working.texts.add(new SkyText("draft", "", 0.0F, -35.0F, 0.85F, 0xFFE8F2FF));
-            selectedIndex = 0;
-        } else selectedIndex = Math.min(selectedIndex, working.texts.size() - 1);
+            selectedIndex = -1;
+        } else {
+            selectedIndex = Math.min(selectedIndex, working.texts.size() - 1);
+        }
         loadTextFields();
         loadColorFields();
     }
@@ -536,12 +534,6 @@ public final class SkyCanvasScreen extends Screen {
         captureTextFields();
         if (tab == 2) captureImageFields();
         if (tab == 0) onRgbChanged();
-        if (tab == 1 && working.texts.stream().noneMatch(t -> t.text != null && !t.text.isBlank())) {
-            textStatus = "Сначала введи надпись в поле выше.";
-            textBox.setFocused(true);
-            notifyPlayer("Сначала введи текст надписи.");
-            return;
-        }
         working.sanitize();
         if (Minecraft.getInstance().getConnection() == null) {
             notifyPlayer("Подключись к серверу, чтобы применить настройки.");
