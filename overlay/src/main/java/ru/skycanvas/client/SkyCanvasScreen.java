@@ -13,6 +13,21 @@ import ru.skycanvas.config.SkyConfigManager;
 import ru.skycanvas.config.SkyText;
 import ru.skycanvas.network.SkyConfigUpdatePayload;
 
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
+import javax.swing.JFileChooser;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.nio.file.Files;
+import java.util.Base64;
+import java.util.Iterator;
 import java.util.Locale;
 
 public final class SkyCanvasScreen extends Screen {
@@ -22,7 +37,6 @@ public final class SkyCanvasScreen extends Screen {
     private SkyConfig working;
     private int tab;
     private int selectedIndex = -1;
-
     private int panelLeft, panelTop, panelWidth, panelHeight;
     private int hueX, hueY, brightnessY, sliderWidth, activeSlider;
     private float hue, saturation, brightness;
@@ -31,8 +45,9 @@ public final class SkyCanvasScreen extends Screen {
 
     private EditBox redBox, greenBox, blueBox;
     private EditBox textBox, yawBox, pitchBox, scaleBox;
-    private Button skyTabButton, textTabButton, enabledButton, previousButton, nextButton;
-    private Button animationButton, addButton, deleteButton, saveButton, closeButton;
+    private Button skyTabButton, textTabButton, imageTabButton, enabledButton;
+    private Button previousButton, nextButton, animationButton, importImageButton, removeImageButton;
+    private Button addButton, deleteButton, saveButton, closeButton;
 
     public SkyCanvasScreen() {
         super(Component.literal("SkyCanvas"));
@@ -47,18 +62,18 @@ public final class SkyCanvasScreen extends Screen {
         panelLeft = (width - panelWidth) / 2;
         panelTop = (height - panelHeight) / 2;
         hueX = panelLeft + 18;
-        hueY = panelTop + (tab == 0 ? 82 : 193);
-        brightnessY = panelTop + 130;
         sliderWidth = panelWidth - 36;
+        brightnessY = panelTop + 130;
 
         skyTabButton = addRenderableWidget(Button.builder(Component.literal("Небо"), b -> switchTab(0))
-                .bounds(panelLeft + 16, panelTop + 26, 78, 20).build());
-        textTabButton = addRenderableWidget(Button.builder(Component.literal("Надписи"), b -> switchTab(1))
-                .bounds(panelLeft + 100, panelTop + 26, 92, 20).build());
+                .bounds(panelLeft + 16, panelTop + 26, 72, 20).build());
+        textTabButton = addRenderableWidget(Button.builder(Component.literal("Текст"), b -> switchTab(1))
+                .bounds(panelLeft + 94, panelTop + 26, 78, 20).build());
+        imageTabButton = addRenderableWidget(Button.builder(Component.literal("Фото"), b -> switchTab(2))
+                .bounds(panelLeft + 178, panelTop + 26, 72, 20).build());
 
         textBox = addRenderableWidget(new EditBox(font, panelLeft + 18, panelTop + 67, panelWidth - 36, 20, Component.literal("Текст надписи")));
         textBox.setMaxLength(128);
-
         previousButton = addRenderableWidget(Button.builder(Component.literal("◀"), b -> moveSelection(-1))
                 .bounds(panelLeft + 18, panelTop + 96, 54, 19).build());
         nextButton = addRenderableWidget(Button.builder(Component.literal("▶"), b -> moveSelection(1))
@@ -70,27 +85,31 @@ public final class SkyCanvasScreen extends Screen {
 
         animationButton = addRenderableWidget(Button.builder(Component.literal("Анимация: Нет"), b -> cycleAnimation())
                 .bounds(panelLeft + 18, panelTop + 163, 154, 20).build());
+        importImageButton = addRenderableWidget(Button.builder(Component.literal("Импорт фото"), b -> importImage())
+                .bounds(panelLeft + 180, panelTop + 163, 112, 20).build());
+        removeImageButton = addRenderableWidget(Button.builder(Component.literal("Убрать фото"), b -> removeImage())
+                .bounds(panelLeft + 300, panelTop + 163, 112, 20).build());
 
-        redBox = addRenderableWidget(rgbBox(panelLeft + 18, panelTop + (tab == 0 ? 178 : 215)));
-        greenBox = addRenderableWidget(rgbBox(panelLeft + 72, panelTop + (tab == 0 ? 178 : 215)));
-        blueBox = addRenderableWidget(rgbBox(panelLeft + 126, panelTop + (tab == 0 ? 178 : 215)));
+        redBox = addRenderableWidget(rgbBox(panelLeft + 18, panelTop + 178));
+        greenBox = addRenderableWidget(rgbBox(panelLeft + 72, panelTop + 178));
+        blueBox = addRenderableWidget(rgbBox(panelLeft + 126, panelTop + 178));
         redBox.setResponder(v -> onRgbChanged());
         greenBox.setResponder(v -> onRgbChanged());
         blueBox.setResponder(v -> onRgbChanged());
 
+        int rowY = panelTop + 235;
         enabledButton = addRenderableWidget(Button.builder(enabledLabel(), b -> {
             working.enabled = !working.enabled;
             b.setMessage(enabledLabel());
-        }).bounds(panelLeft + 12, panelTop + 235, Math.max(64, (int)(panelWidth * 0.19)), 18).build());
-
+        }).bounds(panelLeft + 12, rowY, Math.max(64, (int)(panelWidth * 0.19)), 18).build());
         addButton = addRenderableWidget(Button.builder(Component.literal("+ Текст"), b -> addText())
-                .bounds(panelLeft + (int)(panelWidth * 0.21), panelTop + 235, Math.max(55, (int)(panelWidth * 0.16)), 18).build());
+                .bounds(panelLeft + (int)(panelWidth * 0.21), rowY, Math.max(55, (int)(panelWidth * 0.16)), 18).build());
         deleteButton = addRenderableWidget(Button.builder(Component.literal("Удалить"), b -> deleteText())
-                .bounds(panelLeft + (int)(panelWidth * 0.38), panelTop + 235, Math.max(55, (int)(panelWidth * 0.16)), 18).build());
+                .bounds(panelLeft + (int)(panelWidth * 0.38), rowY, Math.max(55, (int)(panelWidth * 0.16)), 18).build());
         saveButton = addRenderableWidget(Button.builder(Component.literal("Сохранить"), b -> save())
-                .bounds(panelLeft + (int)(panelWidth * 0.55), panelTop + 235, Math.max(66, (int)(panelWidth * 0.18)), 18).build());
+                .bounds(panelLeft + (int)(panelWidth * 0.55), rowY, Math.max(66, (int)(panelWidth * 0.18)), 18).build());
         closeButton = addRenderableWidget(Button.builder(Component.literal("Закрыть"), b -> onClose())
-                .bounds(panelLeft + (int)(panelWidth * 0.75), panelTop + 235, Math.max(70, (int)(panelWidth * 0.23)), 18).build());
+                .bounds(panelLeft + (int)(panelWidth * 0.75), rowY, Math.max(70, (int)(panelWidth * 0.23)), 18).build());
 
         updateVisibility();
         loadColorFields();
@@ -115,26 +134,39 @@ public final class SkyCanvasScreen extends Screen {
 
     private void switchTab(int next) {
         if (tab == 1) captureTextFields();
+        if (tab == 2) captureImageFields();
         tab = next;
         updateVisibility();
         loadColorFields();
-        loadTextFields();
+        if (tab == 1) loadTextFields();
+        if (tab == 2) loadImageFields();
     }
 
     private void updateVisibility() {
         boolean sky = tab == 0;
+        boolean text = tab == 1;
+        boolean photo = tab == 2;
         skyTabButton.setMessage(Component.literal(sky ? "• Небо" : "Небо"));
-        textTabButton.setMessage(Component.literal(!sky ? "• Надписи" : "Надписи"));
-        textBox.setVisible(!sky);
-        previousButton.setVisible(!sky);
-        nextButton.setVisible(!sky);
-        yawBox.setVisible(!sky);
-        pitchBox.setVisible(!sky);
-        scaleBox.setVisible(!sky);
-        animationButton.setVisible(!sky);
+        textTabButton.setMessage(Component.literal(text ? "• Текст" : "Текст"));
+        imageTabButton.setMessage(Component.literal(photo ? "• Фото" : "Фото"));
+
+        textBox.setVisible(text);
+        previousButton.setVisible(text);
+        nextButton.setVisible(text);
+        animationButton.setVisible(text);
+        yawBox.setVisible(text || photo);
+        pitchBox.setVisible(text || photo);
+        scaleBox.setVisible(text || photo);
+        importImageButton.setVisible(photo);
+        removeImageButton.setVisible(photo);
+        removeImageButton.active = working.imageBase64 != null && !working.imageBase64.isBlank();
+
         enabledButton.setVisible(sky);
-        addButton.setVisible(!sky);
-        deleteButton.setVisible(!sky);
+        addButton.setVisible(text);
+        deleteButton.setVisible(text);
+        redBox.setVisible(sky || text);
+        greenBox.setVisible(sky || text);
+        blueBox.setVisible(sky || text);
         redBox.setY(panelTop + (sky ? 178 : 215));
         greenBox.setY(panelTop + (sky ? 178 : 215));
         blueBox.setY(panelTop + (sky ? 178 : 215));
@@ -180,6 +212,19 @@ public final class SkyCanvasScreen extends Screen {
         selected.sanitize();
     }
 
+    private void loadImageFields() {
+        yawBox.setValue(Float.toString(working.imageYaw));
+        pitchBox.setValue(Float.toString(working.imagePitch));
+        scaleBox.setValue(Float.toString(working.imageScale));
+        removeImageButton.active = working.imageBase64 != null && !working.imageBase64.isBlank();
+    }
+
+    private void captureImageFields() {
+        working.imageYaw = parseFloat(yawBox.getValue(), working.imageYaw, -180.0F, 180.0F);
+        working.imagePitch = parseFloat(pitchBox.getValue(), working.imagePitch, -89.0F, 89.0F);
+        working.imageScale = parseFloat(scaleBox.getValue(), working.imageScale, 0.2F, 5.0F);
+    }
+
     private void addText() {
         captureTextFields();
         if (working.texts.size() >= 24) return;
@@ -213,9 +258,7 @@ public final class SkyCanvasScreen extends Screen {
         if (selected == null) return;
         captureTextFields();
         int current = 0;
-        for (int i = 0; i < ANIMATIONS.length; i++) {
-            if (ANIMATIONS[i].equals(selected.animation)) current = i;
-        }
+        for (int i = 0; i < ANIMATIONS.length; i++) if (ANIMATIONS[i].equals(selected.animation)) current = i;
         selected.animation = ANIMATIONS[(current + 1) % ANIMATIONS.length];
         animationButton.setMessage(Component.literal("Анимация: " + animationName(selected.animation)));
     }
@@ -225,14 +268,84 @@ public final class SkyCanvasScreen extends Screen {
         return "Нет";
     }
 
+    private void importImage() {
+        captureImageFields();
+        try {
+            JFileChooser chooser = new JFileChooser();
+            chooser.setDialogTitle("Выбери картинку для неба");
+            chooser.setFileFilter(new FileNameExtensionFilter("Изображения PNG/JPG", "png", "jpg", "jpeg"));
+            if (chooser.showOpenDialog(null) != JFileChooser.APPROVE_OPTION) return;
+            File file = chooser.getSelectedFile();
+            if (Files.size(file.toPath()) > 20L * 1024L * 1024L) {
+                notifyPlayer("Файл слишком большой (лимит исходника 20 МБ).");
+                return;
+            }
+            BufferedImage source = ImageIO.read(file);
+            if (source == null || source.getWidth() < 1 || source.getHeight() < 1 || source.getWidth() > 8192 || source.getHeight() > 8192) {
+                notifyPlayer("Не удалось прочитать изображение или его размер слишком большой.");
+                return;
+            }
+            byte[] compressed = encodeJpeg(source, 128, 0.72F);
+            if (compressed.length > 16_000) compressed = encodeJpeg(source, 96, 0.64F);
+            if (compressed.length > 16_000) {
+                notifyPlayer("Фото не удалось сжать до лимита 16 КБ. Выбери другое изображение.");
+                return;
+            }
+            working.imageBase64 = Base64.getEncoder().encodeToString(compressed);
+            removeImageButton.active = true;
+            notifyPlayer("Фото добавлено. Нажми «Сохранить», чтобы отправить его всем игрокам.");
+        } catch (Exception exception) {
+            notifyPlayer("Ошибка импорта фото: " + exception.getMessage());
+        }
+    }
+
+    private static byte[] encodeJpeg(BufferedImage source, int maxSide, float quality) throws Exception {
+        double ratio = Math.min(1.0, maxSide / (double)Math.max(source.getWidth(), source.getHeight()));
+        int width = Math.max(1, (int)Math.round(source.getWidth() * ratio));
+        int height = Math.max(1, (int)Math.round(source.getHeight() * ratio));
+        BufferedImage scaled = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = scaled.createGraphics();
+        graphics.setColor(java.awt.Color.BLACK);
+        graphics.fillRect(0, 0, width, height);
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        graphics.drawImage(source, 0, 0, width, height, null);
+        graphics.dispose();
+
+        Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("jpeg");
+        if (!writers.hasNext()) throw new IllegalStateException("JPEG encoder unavailable");
+        ImageWriter writer = writers.next();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ImageOutputStream output = ImageIO.createImageOutputStream(bytes)) {
+            writer.setOutput(output);
+            ImageWriteParam params = writer.getDefaultWriteParam();
+            params.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+            params.setCompressionQuality(quality);
+            writer.write(null, new IIOImage(scaled, null, null), params);
+        } finally {
+            writer.dispose();
+        }
+        return bytes.toByteArray();
+    }
+
+    private void removeImage() {
+        working.imageBase64 = "";
+        removeImageButton.active = false;
+        notifyPlayer("Фото удалено из проекта. Нажми «Сохранить», чтобы убрать его у всех.");
+    }
+
+    private void notifyPlayer(String message) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != null) minecraft.player.displayClientMessage(Component.literal("SkyCanvas: " + message), false);
+    }
+
     private void loadColorFields() {
-        int color = tab == 0 ? working.skyColor : (selectedText() == null ? 0xFFFFFFFF : selectedText().color);
+        int color = tab == 0 ? working.skyColor : (tab == 1 && selectedText() != null ? selectedText().color : 0xFFFFFFFF);
         float[] hsv = rgbToHsv(color);
         hue = hsv[0];
         saturation = hsv[1] < 0.05F ? 0.92F : hsv[1];
         brightness = Math.max(0.12F, hsv[2]);
         selectedColor = color | 0xFF000000;
-        if (redBox == null) return;
+        if (redBox == null || tab == 2) return;
         updatingFields = true;
         redBox.setValue(Integer.toString((selectedColor >> 16) & 255));
         greenBox.setValue(Integer.toString((selectedColor >> 8) & 255));
@@ -241,7 +354,7 @@ public final class SkyCanvasScreen extends Screen {
     }
 
     private void onRgbChanged() {
-        if (updatingFields || redBox == null) return;
+        if (updatingFields || redBox == null || tab == 2) return;
         try {
             int r = channel(redBox.getValue());
             int g = channel(greenBox.getValue());
@@ -267,11 +380,11 @@ public final class SkyCanvasScreen extends Screen {
     private void applySelectedColor() {
         selectedColor |= 0xFF000000;
         if (tab == 0) working.skyColor = selectedColor;
-        else if (selectedText() != null) selectedText().color = selectedColor;
+        else if (tab == 1 && selectedText() != null) selectedText().color = selectedColor;
     }
 
     private void updateColorBoxes() {
-        if (redBox == null) return;
+        if (redBox == null || tab == 2) return;
         updatingFields = true;
         redBox.setValue(Integer.toString((selectedColor >> 16) & 255));
         greenBox.setValue(Integer.toString((selectedColor >> 8) & 255));
@@ -298,7 +411,8 @@ public final class SkyCanvasScreen extends Screen {
 
     private void save() {
         if (tab == 1) captureTextFields();
-        if (tab == 0) onRgbChanged();
+        if (tab == 2) captureImageFields();
+        if (tab != 2) onRgbChanged();
         working.sanitize();
         String json = SkyConfigManager.toJson(working);
         if (Minecraft.getInstance().getConnection() != null) {
@@ -325,23 +439,36 @@ public final class SkyCanvasScreen extends Screen {
             drawMarker(graphics, (brightness - 0.12F) / 0.88F, brightnessY);
             graphics.drawString(font, "RGB (каждый канал 0–255)", panelLeft + 18, panelTop + 164, 0xFFE5E7EB, false);
             drawColorPreview(graphics, panelLeft + 200, panelTop + 174);
-        } else {
+        } else if (tab == 1) {
             SkyText selected = selectedText();
-            graphics.drawString(font, "Текст, который будет висеть в небе", panelLeft + 18, panelTop + 56, 0xFFE5E7EB, false);
+            graphics.drawString(font, "Текст надписи", panelLeft + 18, panelTop + 56, 0xFFE5E7EB, false);
             graphics.drawString(font, selected == null ? "Нет надписей — нажми «+ Текст»" :
                     "Надпись " + (selectedIndex + 1) + " из " + working.texts.size(), panelLeft + 145, panelTop + 101, 0xFFFFFFFF, false);
-            graphics.drawString(font, "Поворот", panelLeft + 18, panelTop + 121, 0xFF9CA3AF, false);
+            graphics.drawString(font, "Yaw", panelLeft + 18, panelTop + 121, 0xFF9CA3AF, false);
             graphics.drawString(font, "Высота", panelLeft + 90, panelTop + 121, 0xFF9CA3AF, false);
             graphics.drawString(font, "Размер", panelLeft + 162, panelTop + 121, 0xFF9CA3AF, false);
-            graphics.drawString(font, "Цвет надписи", panelLeft + 18, panelTop + 180, 0xFFE5E7EB, false);
+            graphics.drawString(font, "Анимация и цвет надписи", panelLeft + 18, panelTop + 184, 0xFFE5E7EB, false);
             drawHueBar(graphics);
             drawMarker(graphics, hue, hueY);
             drawColorPreview(graphics, panelLeft + 200, panelTop + 213);
+            graphics.drawString(font, working.imageBase64 == null || working.imageBase64.isBlank() ? "Фото не добавлено" : "Также есть фото — смотри вкладку «Фото»",
+                    panelLeft + 18, panelTop + 234, 0xFF94A3B8, false);
+        } else {
+            graphics.drawString(font, "Изображение в небе", panelLeft + 18, panelTop + 68, 0xFFE5E7EB, false);
+            graphics.drawString(font, working.imageBase64 == null || working.imageBase64.isBlank()
+                    ? "Фото ещё не импортировано" : "Фото импортировано и готово к отправке всем игрокам",
+                    panelLeft + 18, panelTop + 91, 0xFF94A3B8, false);
+            graphics.drawString(font, "Yaw", panelLeft + 18, panelTop + 121, 0xFF9CA3AF, false);
+            graphics.drawString(font, "Высота", panelLeft + 90, panelTop + 121, 0xFF9CA3AF, false);
+            graphics.drawString(font, "Размер", panelLeft + 162, panelTop + 121, 0xFF9CA3AF, false);
+            graphics.drawString(font, "Изображение сжимается перед отправкой (до 16 КБ)", panelLeft + 18, panelTop + 197, 0xFF94A3B8, false);
         }
 
-        graphics.drawString(font, "R", panelLeft + 18, panelTop + (tab == 0 ? 168 : 205), 0xFF9CA3AF, false);
-        graphics.drawString(font, "G", panelLeft + 72, panelTop + (tab == 0 ? 168 : 205), 0xFF9CA3AF, false);
-        graphics.drawString(font, "B", panelLeft + 126, panelTop + (tab == 0 ? 168 : 205), 0xFF9CA3AF, false);
+        if (tab == 0 || tab == 1) {
+            graphics.drawString(font, "R", panelLeft + 18, panelTop + (tab == 0 ? 168 : 205), 0xFF9CA3AF, false);
+            graphics.drawString(font, "G", panelLeft + 72, panelTop + (tab == 0 ? 168 : 205), 0xFF9CA3AF, false);
+            graphics.drawString(font, "B", panelLeft + 126, panelTop + (tab == 0 ? 168 : 205), 0xFF9CA3AF, false);
+        }
         graphics.fill(panelLeft + 18, panelTop + panelHeight - 4, panelLeft + panelWidth - 18, panelTop + panelHeight - 3, 0xFF334155);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
@@ -378,7 +505,7 @@ public final class SkyCanvasScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         double x = click.x();
         double y = click.y();
-        if (click.button() == 0 && inside(x, y, hueX, hueY - 3, sliderWidth, 18)) {
+        if (tab != 2 && click.button() == 0 && inside(x, y, hueX, hueY - 3, sliderWidth, 18)) {
             activeSlider = 1;
             updateHue(x);
             return true;
