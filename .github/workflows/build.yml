@@ -1,0 +1,48 @@
+name: Build SkyCanvas
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Restore mod source archive
+        shell: bash
+        run: |
+          cat source/skycanvas.tar.gz.b64.part* | base64 --decode > /tmp/skycanvas.tar.gz
+          mkdir -p skycanvas_project
+          tar -xzf /tmp/skycanvas.tar.gz --strip-components=1 -C skycanvas_project
+          test -f skycanvas_project/build.gradle
+          test -f skycanvas_project/src/main/java/ru/skycanvas/SkyCanvas.java
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Build mod
+        working-directory: skycanvas_project
+        run: gradle --no-daemon clean build
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: SkyCanvas-NeoForge-1.21.11
+          path: skycanvas_project/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
