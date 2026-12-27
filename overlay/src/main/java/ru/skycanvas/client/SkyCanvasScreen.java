@@ -321,17 +321,33 @@ public final class SkyCanvasScreen extends Screen {
 
         Minecraft minecraft = Minecraft.getInstance();
         EventQueue.invokeLater(() -> {
-            FileDialog dialog = new FileDialog((Frame) null, "Выбери изображение для неба", FileDialog.LOAD);
-            dialog.setFilenameFilter((directory, name) -> {
-                String lower = name.toLowerCase(Locale.ROOT);
-                return lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg");
-            });
-            dialog.setVisible(true);
+            File selected = null;
+            Exception dialogError = null;
+            try {
+                FileDialog dialog = new FileDialog((Frame) null, "Выбери изображение для неба", FileDialog.LOAD);
+                dialog.setFilenameFilter((directory, name) -> {
+                    String lower = name.toLowerCase(Locale.ROOT);
+                    return lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg");
+                });
+                dialog.setVisible(true);
+                if (dialog.getFile() != null) {
+                    selected = new File(dialog.getDirectory(), dialog.getFile());
+                }
+            } catch (Exception exception) {
+                dialogError = exception;
+            }
 
-            File selected = dialog.getFile() == null ? null : new File(dialog.getDirectory(), dialog.getFile());
+            File chosenFile = selected;
+            Exception chooserFailure = dialogError;
             minecraft.execute(() -> {
                 if (minecraft.screen != this) return;
-                if (selected == null) {
+                if (chooserFailure != null) {
+                    importingImage = false;
+                    importImageButton.active = true;
+                    imageStatus = "Не удалось открыть окно выбора файла: " + safeMessage(chooserFailure);
+                    return;
+                }
+                if (chosenFile == null) {
                     importingImage = false;
                     importImageButton.active = true;
                     imageStatus = "Импорт отменён. Можно выбрать другое фото.";
@@ -341,7 +357,7 @@ public final class SkyCanvasScreen extends Screen {
                 imageStatus = "Обрабатываю фото в фоне…";
                 CompletableFuture.supplyAsync(() -> {
                     try {
-                        return prepareImage(selected);
+                        return prepareImage(chosenFile);
                     } catch (Exception exception) {
                         throw new CompletionException(exception);
                     }
