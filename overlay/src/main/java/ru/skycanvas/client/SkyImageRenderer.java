@@ -54,10 +54,10 @@ public final class SkyImageRenderer {
         float height = 24.0F * config.imageScale;
         float width = height * aspectRatio;
         VertexConsumer consumer = buffers.getBuffer(RenderTypes.textSeeThrough(IMAGE_TEXTURE));
-        consumer.addVertex(pose, -width / 2, -height / 2, 0).setColor(0xFFFFFFFF).setUv(0, 1).setLight(FULL_BRIGHT);
         consumer.addVertex(pose, -width / 2, height / 2, 0).setColor(0xFFFFFFFF).setUv(0, 0).setLight(FULL_BRIGHT);
-        consumer.addVertex(pose, width / 2, height / 2, 0).setColor(0xFFFFFFFF).setUv(1, 0).setLight(FULL_BRIGHT);
+        consumer.addVertex(pose, -width / 2, -height / 2, 0).setColor(0xFFFFFFFF).setUv(0, 1).setLight(FULL_BRIGHT);
         consumer.addVertex(pose, width / 2, -height / 2, 0).setColor(0xFFFFFFFF).setUv(1, 1).setLight(FULL_BRIGHT);
+        consumer.addVertex(pose, width / 2, height / 2, 0).setColor(0xFFFFFFFF).setUv(1, 0).setLight(FULL_BRIGHT);
     }
 
     // The server stores JPEG for compact packets. NativeImage.read validates PNG,
