@@ -21,10 +21,10 @@ import ru.skycanvas.config.SkyText;
 @EventBusSubscriber(modid = SkyCanvas.MOD_ID, value = Dist.CLIENT)
 public final class ClientRenderEvents {
     private static final float SKY_TEXT_DISTANCE = 145.0F;
-    private static final float BASE_TEXT_SCALE = 0.052F;
+    private static final float BASE_TEXT_SCALE = 0.16F;
     private static final int FULL_BRIGHT = 15_728_880;
-    private static final int STAMPS_PER_TEXT = 20;
-    private static final int MAX_TOTAL_STAMPS = 160;
+    private static final int STAMPS_PER_TEXT = 16;
+    private static final int MAX_TOTAL_STAMPS = 96;
 
     private ClientRenderEvents() {
     }
@@ -102,7 +102,7 @@ public final class ClientRenderEvents {
                 float animatedScale = 1.0F;
                 float verticalOffset = 0.0F;
                 int animatedColor = skyText.color;
-                int alpha = 105 + random.nextInt(66);
+                int alpha = 205 + random.nextInt(46);
 
                 switch (skyText.animation) {
                     case "pulse" -> animatedScale = 0.88F + 0.16F * (float) Math.sin(animationTime * 2.2);
